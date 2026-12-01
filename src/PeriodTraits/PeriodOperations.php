@@ -261,6 +261,12 @@ trait PeriodOperations
 
         $end = $start->add($length);
 
-        return static::make($start, $end, $this->precision, $this->boundaries);
+        return PeriodFactory::makeWithBoundaries(
+            static::class,
+            $start,
+            $end,
+            $this->precision,
+            $this->boundaries,
+        );
     }
 }
