@@ -76,6 +76,18 @@ dataset('differents', function () {
             Period::make('2019-04-23', '2019-04-25', Precision::DAY()),
             Period::make('2019-04-23', '2019-04-24', Precision::DAY()),
         ],
+        'a has fewer hours than b on the same day' => [
+            Period::make('2019-04-23 00:00:00', '2019-04-23 01:00:00', Precision::HOUR()),
+            Period::make('2019-04-23 00:00:00', '2019-04-23 05:00:00', Precision::HOUR()),
+        ],
+        'a has fewer minutes than b in the same hour' => [
+            Period::make('2019-04-23 10:00:00', '2019-04-23 10:15:00', Precision::MINUTE()),
+            Period::make('2019-04-23 10:00:00', '2019-04-23 10:45:00', Precision::MINUTE()),
+        ],
+        'a has fewer seconds than b in the same minute' => [
+            Period::make('2019-04-23 10:00:00', '2019-04-23 10:00:10', Precision::SECOND()),
+            Period::make('2019-04-23 10:00:00', '2019-04-23 10:00:40', Precision::SECOND()),
+        ],
     ];
 });
 

@@ -64,6 +64,6 @@ class PeriodDuration
         $here = $this->interval();
         $there = $other->interval();
 
-        return $here->format('%a') === $there->format('%a');
+        return $here->format('%a %h %i %s') === $there->format('%a %h %i %s');
     }
 }
