@@ -453,6 +453,17 @@ it('filters duplicate periods in collection', function () {
     expect($unique[1]->equals($collection[5]))->toBeTrue();
 });
 
+it('filters duplicate hourly periods beyond the 32-bit timestamp range', function () {
+    $date = new DateTimeImmutable('2040-01-01 00:00:00 UTC');
+    $first = Period::make($date, $date, Precision::HOUR());
+    $second = Period::make($date, $date, Precision::HOUR());
+
+    $unique = (new PeriodCollection($first, $second))->unique();
+
+    expect($unique)->toHaveCount(1);
+    expect($unique[0])->toBe($second);
+});
+
 it('sorts collection', function () {
     $periods = [
         3 => Period::make('2018-01-30', '2018-01-31'),

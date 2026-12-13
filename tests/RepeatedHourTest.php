@@ -403,3 +403,33 @@ it('determines the gaps of a collection around a repeated hour', function () {
     expect($gaps)->toHaveCount(1);
     expect($gaps[0]->equals(repeatedHourPeriod('2020-10-25 00:00:00', '2020-10-25 00:00:00')))->toBeTrue();
 });
+
+it('keeps periods with distinct endpoints in a repeated hour when filtering duplicates', function () {
+    $first = '2020-10-25 00:00:00';
+    $second = '2020-10-25 01:00:00';
+    $collection = new PeriodCollection(
+        repeatedHourPeriod($first, $first),
+        repeatedHourPeriod($first, $second),
+        repeatedHourPeriod($second, $second),
+        repeatedHourPeriod($first, $first),
+    );
+
+    $unique = $collection->unique();
+
+    expect($unique)->toHaveCount(3);
+    expect($unique[0])->toBe($collection[3]);
+    expect($unique[1]->equals($collection[1]))->toBeTrue();
+    expect($unique[2]->equals($collection[2]))->toBeTrue();
+});
+
+it('keeps one calendar day when midnight is skipped in one timezone', function () {
+    $havana = new DateTimeImmutable('2020-03-08 12:00:00', new DateTimeZone('America/Havana'));
+    $bogota = new DateTimeImmutable('2020-03-08 12:00:00', new DateTimeZone('America/Bogota'));
+    $first = Period::make($havana, $havana);
+    $second = Period::make($bogota, $bogota);
+
+    expect($first->equals($second))->toBeTrue();
+    $unique = (new PeriodCollection($first, $second))->unique();
+    expect($unique)->toHaveCount(1);
+    expect($unique[0])->toBe($second);
+});
