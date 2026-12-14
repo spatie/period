@@ -107,6 +107,18 @@ class Precision
 
     public function roundDate(DateTimeInterface $date): DateTimeImmutable
     {
+        // UTC has no skipped midnights or repeated hours. Keep the existing
+        // conversion to a plain DateTimeImmutable for mutable dates and subclasses.
+        if ($date::class === DateTimeImmutable::class && $date->getTimezone()->getName() === 'UTC') {
+            if ($this->mask === self::DAY) {
+                return $date->setTime(0, 0);
+            }
+
+            if ($this->mask === self::MINUTE && $date->format('su') === '00000000') {
+                return $date;
+            }
+        }
+
         [$year, $month, $day, $hour, $minute, $second] = explode(' ', $date->format('Y m d H i s'));
 
         $month = (self::MONTH & $this->mask) === self::MONTH ? $month : '01';
