@@ -160,6 +160,13 @@ class Precision
     {
         if (
             $this->higherThan(self::DAY())
+            // UTC has no missing midnights, so aligning the clock times is redundant.
+            || (
+                $start::class === DateTimeImmutable::class
+                && $end::class === DateTimeImmutable::class
+                && $start->getTimezone()->getName() === 'UTC'
+                && $end->getTimezone()->getName() === 'UTC'
+            )
             || $start != $this->roundDate($start)
             || $end != $this->roundDate($end)
         ) {

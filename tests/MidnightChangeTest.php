@@ -237,3 +237,17 @@ it('keeps the boundaries of a result around a midnight change', function (string
     expect($overlap->end()->getTimestamp())->toBe($period(2, 2)->start()->getTimestamp());
     expect($overlap->equals($period(1, 1)))->toBeTrue();
 })->with('days with a midnight change');
+
+it('preserves signed and absolute UTC calendar differences', function (string $from, string $to) {
+    $start = new DateTimeImmutable($from, new DateTimeZone('UTC'));
+    $end = new DateTimeImmutable($to, new DateTimeZone('UTC'));
+
+    foreach ([false, true] as $absolute) {
+        $diff = Spatie\Period\Precision::DAY()->diff($start, $end, $absolute);
+
+        expect($diff->format('%R%a %H:%I:%S.%F'))->toBe($start->diff($end, $absolute)->format('%R%a %H:%I:%S.%F'));
+    }
+})->with([
+    ['2024-03-01', '2024-02-28'],
+    ['2024-02-29 23:59:59.500000', '2024-03-01 01:00:00'],
+]);
