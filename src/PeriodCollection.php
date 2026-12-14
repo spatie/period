@@ -260,10 +260,31 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
         return new static(...array_values($uniquePeriods));
     }
 
+    private function isSortedByStart(): bool
+    {
+        $previous = null;
+
+        foreach ($this->periods as $period) {
+            $start = $period->includedStart();
+
+            if ($previous !== null && $start < $previous) {
+                return false;
+            }
+
+            $previous = $start;
+        }
+
+        return true;
+    }
+
     public function sort(): PeriodCollection
     {
         $collection = clone $this;
         $collection->periods = array_values($collection->periods);
+
+        if ($collection->isSortedByStart()) {
+            return $collection;
+        }
 
         $starts = array_map(static fn (Period $period) => $period->includedStart(), $collection->periods);
         $keys = array_keys($collection->periods);

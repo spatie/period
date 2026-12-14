@@ -453,6 +453,19 @@ it('filters duplicate periods in collection', function () {
     expect($unique[1]->equals($collection[5]))->toBeTrue();
 });
 
+it('reindexes ordered periods without changing the original collection', function () {
+    $first = Period::make('2024-01-01', '2024-01-04', boundaries: Boundaries::EXCLUDE_START());
+    $second = Period::make('2024-01-02', '2024-01-03');
+    $collection = new PeriodCollection($first, $first, $second);
+    unset($collection[0]);
+
+    $sorted = $collection->sort();
+
+    expect(iterator_to_array($sorted))->toBe([$first, $second]);
+    unset($sorted[0]);
+    expect(iterator_to_array($collection))->toBe([1 => $first, 2 => $second]);
+});
+
 it('sorts collection', function () {
     $periods = [
         3 => Period::make('2018-01-30', '2018-01-31'),
