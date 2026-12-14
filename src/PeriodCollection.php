@@ -170,22 +170,37 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
 
     private function overlap(PeriodCollection $others): PeriodCollection
     {
-        $overlaps = new PeriodCollection();
-
         if ($this->isEmpty() || $others->isEmpty()) {
-            return $overlaps;
+            return new PeriodCollection();
         }
 
         // Only candidate pairs get compared below, so check every precision up front
-        $precision = reset($this->periods)->precision();
+        $precision = $this->periods[array_key_first($this->periods)]->precision();
+        $ordered = true;
 
-        foreach ([...$this->periods, ...$others->periods] as $period) {
-            if (! $precision->equals($period->precision())) {
-                throw CannotComparePeriods::precisionDoesNotMatch();
+        foreach ([$this->periods, $others->periods] as $periods) {
+            $previous = null;
+
+            foreach ($periods as $period) {
+                if (! $precision->equals($period->precision())) {
+                    throw CannotComparePeriods::precisionDoesNotMatch();
+                }
+
+                if ($ordered) {
+                    $start = $period->includedStart();
+                    $ordered = $previous === null || $previous <= $start;
+                    $previous = $start;
+                }
             }
         }
 
         $sorted = array_values($others->periods);
+
+        if ($ordered) {
+            return $this->overlapInOrder($sorted);
+        }
+
+        $overlaps = new PeriodCollection();
         $starts = array_map(static fn (Period $period) => $period->includedStart(), $sorted);
         $keys = array_keys($sorted);
 
@@ -219,6 +234,33 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
 
             foreach ($matches as $overlap) {
                 $overlaps[] = $overlap;
+            }
+        }
+
+        return $overlaps;
+    }
+
+    /** @param list<Period> $others */
+    private function overlapInOrder(array $others): PeriodCollection
+    {
+        $overlaps = new PeriodCollection();
+        $first = 0;
+
+        foreach ($this->periods as $period) {
+            $start = $period->includedStart();
+            $end = $period->includedEnd();
+
+            // Only expire a prefix. Nested periods can end before earlier ones.
+            while (isset($others[$first]) && $others[$first]->includedEnd() < $start) {
+                $first++;
+            }
+
+            for ($i = $first; isset($others[$i]) && $others[$i]->includedStart() <= $end; $i++) {
+                $overlap = $period->overlap($others[$i]);
+
+                if ($overlap !== null) {
+                    $overlaps[] = $overlap;
+                }
             }
         }
 

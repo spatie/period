@@ -546,3 +546,35 @@ it('has no boundaries, gaps or union when empty', function () {
     expect($collection->gaps())->toHaveCount(0);
     expect($collection->union())->toHaveCount(0);
 });
+
+it('keeps ordered overlaps with equal starts, nested periods and sparse keys', function () {
+    $left = new PeriodCollection(
+        Period::make('2024-01-02', '2024-01-05'),
+        Period::make('2024-01-04', '2024-01-06'),
+    );
+    $right = new PeriodCollection(
+        Period::make('2024-01-01', '2024-01-08'),
+        Period::make('2024-01-01', '2024-01-07'),
+        Period::make('2024-01-01', '2024-01-02'),
+        Period::make('2024-01-05', '2024-01-06'),
+    );
+    unset($right[1]);
+
+    $matches = $left->overlapAll($right);
+    $days = array_map(
+        fn (Period $p) => [$p->start()->format('j'), $p->end()->format('j')],
+        iterator_to_array($matches),
+    );
+
+    expect($days)->toBe([['2', '5'], ['2', '2'], ['5', '5'], ['4', '6'], ['5', '6']]);
+});
+
+it('checks precision even for ordered periods beyond the last overlap', function () {
+    $left = new PeriodCollection(Period::make('2024-01-01', '2024-01-02'));
+    $right = new PeriodCollection(
+        Period::make('2024-01-01', '2024-01-02'),
+        Period::make('2024-02-01', '2024-02-02', Precision::HOUR()),
+    );
+
+    $left->overlapAll($right);
+})->throws(CannotComparePeriods::class);
