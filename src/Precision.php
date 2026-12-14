@@ -109,6 +109,17 @@ class Precision
     {
         [$year, $month, $day, $hour, $minute, $second] = explode(' ', $date->format('Y m d H i s'));
 
+        // A whole clock unit already identifies the correct occurrence of a repeated hour.
+        if (
+            $date::class === DateTimeImmutable::class
+            && $this->mask >= self::HOUR
+            && ($this->mask === self::SECOND || $second === '00')
+            && ($this->mask !== self::HOUR || $minute === '00')
+            && $date->format('u') === '000000'
+        ) {
+            return $date;
+        }
+
         $month = (self::MONTH & $this->mask) === self::MONTH ? $month : '01';
         $day = (self::DAY & $this->mask) === self::DAY ? $day : '01';
         $hour = (self::HOUR & $this->mask) === self::HOUR ? $hour : '00';

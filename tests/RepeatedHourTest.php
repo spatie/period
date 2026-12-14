@@ -403,3 +403,16 @@ it('determines the gaps of a collection around a repeated hour', function () {
     expect($gaps)->toHaveCount(1);
     expect($gaps[0]->equals(repeatedHourPeriod('2020-10-25 00:00:00', '2020-10-25 00:00:00')))->toBeTrue();
 });
+
+it('preserves aligned times and drops fractional seconds during a repeated hour', function (Precision $precision, string $utc, string $expected) {
+    $date = repeatedHourDate("2020-10-25 {$utc}", 'Europe/Rome');
+
+    expect($precision->roundDate($date)->format('H:i:s.u P'))->toBe($expected);
+})->with([
+    [Precision::HOUR(), '00:00:00', '02:00:00.000000 +02:00'],
+    [Precision::MINUTE(), '01:15:00', '02:15:00.000000 +01:00'],
+    [Precision::SECOND(), '00:15:37', '02:15:37.000000 +02:00'],
+    [Precision::HOUR(), '01:00:00.000001', '02:00:00.000000 +01:00'],
+    [Precision::MINUTE(), '00:15:00.000001', '02:15:00.000000 +02:00'],
+    [Precision::SECOND(), '01:15:37.000001', '02:15:37.000000 +01:00'],
+]);
