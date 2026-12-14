@@ -6,6 +6,22 @@ use Spatie\Period\Period;
 use Spatie\Period\PeriodCollection;
 use Spatie\Period\Precision;
 
+it('can resume at an appended period after reaching the end of a list', function () {
+    $collection = new PeriodCollection();
+    expect($collection->valid())->toBeFalse();
+
+    $first = Period::make('2024-01-01', '2024-01-02');
+    $second = Period::make('2024-01-03', '2024-01-04');
+    $collection[] = $first;
+    $collection->next();
+    expect($collection->valid())->toBeFalse();
+
+    $collection[] = $second;
+    expect($collection->valid())->toBeTrue();
+    expect($collection->current())->toBe($second);
+    expect(iterator_to_array($collection))->toBe([$first, $second]);
+});
+
 /**
  * A            [=====]      [===========]
  * B          [=========]          [========]
