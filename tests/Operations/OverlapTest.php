@@ -108,3 +108,25 @@ it('passing empty period collection returns null', function () {
 
     expect($diff)->toBeNull();
 });
+
+it('rejects empty periods inside a window in either order', function () {
+    $window = Period::make('2024-01-01', '2024-01-31');
+    $empty = Period::make('2024-01-10', '2024-01-11', boundaries: Spatie\Period\Boundaries::EXCLUDE_ALL());
+
+    expect($window->overlap($empty))->toBeNull();
+    expect($empty->overlap($window))->toBeNull();
+});
+
+it('keeps a shared endpoint but excludes disjoint periods on either side', function () {
+    $window = Period::make('2024-01-10', '2024-01-12');
+    $periods = new PeriodCollection(
+        Period::make('2024-01-01', '2024-01-09'),
+        Period::make('2024-01-12', '2024-01-20'),
+        Period::make('2024-01-13', '2024-01-31'),
+    );
+
+    $matches = $periods->intersect($window);
+
+    expect($matches)->toHaveCount(1);
+    expect($matches[0]->equals(Period::make('2024-01-12', '2024-01-12')))->toBeTrue();
+});
