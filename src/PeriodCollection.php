@@ -42,6 +42,34 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
         return $overlap;
     }
 
+    private function hasOrderedUtcMinutes(): bool
+    {
+        $minute = Precision::MINUTE();
+        $previous = null;
+
+        foreach ($this->periods as $period) {
+            $start = $period->includedStart();
+            $end = $period->includedEnd();
+
+            if (
+                $period::class !== Period::class
+                || ! $period->precision()->equals($minute)
+                || ($previous !== null && $start < $previous)
+                || $start > $end
+                || $start::class !== DateTimeImmutable::class
+                || $end::class !== DateTimeImmutable::class
+                || $start->format('e su') !== 'UTC 00000000'
+                || $end->format('e su') !== 'UTC 00000000'
+            ) {
+                return false;
+            }
+
+            $previous = $start;
+        }
+
+        return true;
+    }
+
     public function boundaries(): ?Period
     {
         $start = null;
@@ -73,6 +101,10 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
 
     public function gaps(): static
     {
+        if (count($this->periods) > 1 && $this->hasOrderedUtcMinutes()) {
+            return $this->mergeInOrder(gaps: true);
+        }
+
         $boundaries = $this->boundaries();
 
         if (! $boundaries) {
@@ -80,6 +112,46 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
         }
 
         return $boundaries->subtract(...array_values($this->periods));
+    }
+
+    private function mergeInOrder(bool $gaps): static
+    {
+        $result = new static();
+        $minute = Precision::MINUTE();
+        $step = $minute->interval();
+        $start = null;
+        $end = null;
+
+        foreach ($this->periods as $period) {
+            $next = $period->includedStart();
+
+            if ($end === null) {
+                $start = $next;
+                $end = $period->includedEnd();
+
+                continue;
+            }
+
+            if ($next > $end) {
+                $after = $end->add($step);
+
+                // Adjacent periods belong to the same run.
+                if ($next > $after) {
+                    $result[] = $gaps
+                        ? Period::make($after, $next->sub($step), $minute)
+                        : Period::make($start, $end, $minute);
+                    $start = $next;
+                }
+            }
+
+            $end = max($end, $period->includedEnd());
+        }
+
+        if (! $gaps && $start !== null) {
+            $result[] = Period::make($start, $end, $minute);
+        }
+
+        return $result;
     }
 
     public function intersect(Period $intersection): static
@@ -276,6 +348,10 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
 
     public function union(): PeriodCollection
     {
+        if (count($this->periods) > 1 && $this->hasOrderedUtcMinutes()) {
+            return $this->mergeInOrder(gaps: false);
+        }
+
         $boundaries = $this->boundaries();
 
         if (! $boundaries) {

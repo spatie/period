@@ -471,6 +471,34 @@ it('sorts collection', function () {
     expect($sorted[3]->equals($periods[3]))->toBeTrue();
 });
 
+it('merges nested and adjacent UTC minutes and keeps a one-minute gap', function () {
+    $period = fn (string $start, string $end) => Period::make(
+        new DateTimeImmutable("2024-01-01 {$start} UTC"),
+        new DateTimeImmutable("2024-01-01 {$end} UTC"),
+        Precision::MINUTE(),
+        Boundaries::EXCLUDE_END(),
+    );
+    $collection = new PeriodCollection(
+        $period('09:00', '10:00'),
+        $period('09:00', '09:15'),
+        $period('09:45', '10:15'),
+        $period('10:15', '11:00'),
+        $period('11:01', '11:02'),
+    );
+
+    $union = $collection->union();
+    $gaps = $collection->gaps();
+
+    expect($union)->toHaveCount(2);
+    expect($union[0]->start()->format('H:i'))->toBe('09:00');
+    expect($union[0]->end()->format('H:i'))->toBe('10:59');
+    expect($union[1]->start()->format('H:i'))->toBe('11:01');
+    expect($union[1]->end()->format('H:i'))->toBe('11:01');
+    expect($gaps)->toHaveCount(1);
+    expect($gaps[0]->start()->format('H:i'))->toBe('11:00');
+    expect($gaps[0]->end()->format('H:i'))->toBe('11:00');
+});
+
 it('unions collection', function () {
     $collection = new PeriodCollection(
         Period::make('2018-01-30', '2018-01-31'),
