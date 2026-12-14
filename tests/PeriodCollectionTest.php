@@ -280,6 +280,30 @@ it('subtract a period from period collection', function () {
     expect(Period::make('1987-02-22', '1987-02-28')->equals($result[2]))->toBeTrue();
 });
 
+it('reuses bookings across overlapping shifts and preserves excluded bounds', function () {
+    $period = fn (string $start, string $end) => Period::make(
+        new DateTimeImmutable("2024-01-01 {$start} UTC"),
+        new DateTimeImmutable("2024-01-01 {$end} UTC"),
+        Precision::MINUTE(),
+        Boundaries::EXCLUDE_END(),
+    );
+    $shifts = new PeriodCollection($period('09:00', '12:00'), $period('10:00', '11:00'), $period('13:00', '14:00'));
+    $bookings = new PeriodCollection(
+        $period('08:00', '09:00'),
+        $period('09:30', '10:30'),
+        $period('10:00', '10:15'),
+        $period('10:45', '12:00'),
+    );
+
+    $free = $shifts->subtract($bookings);
+
+    expect($free)->toHaveCount(4);
+    foreach (['09:00-09:30', '10:30-10:45', '10:30-10:45', '13:00-14:00'] as $index => $expected) {
+        expect($free[$index]->isEndExcluded())->toBeTrue();
+        expect($free[$index]->start()->format('H:i') . '-' . $free[$index]->end()->format('H:i'))->toBe($expected);
+    }
+});
+
 /**
  * A           [=======] [===============]
  *

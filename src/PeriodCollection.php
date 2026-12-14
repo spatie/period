@@ -156,6 +156,10 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
             return clone $this;
         }
 
+        if ($others->count() > 1 && $others->hasOrderedUtcMinutes() && $this->hasOrderedUtcMinutes()) {
+            return $this->subtractOrderedMinutes(array_values($others->periods));
+        }
+
         $collection = new static();
         $otherPeriods = array_values($others->periods);
 
@@ -166,6 +170,87 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
         }
 
         return $collection;
+    }
+
+    private function hasOrderedUtcMinutes(): bool
+    {
+        $minute = Precision::MINUTE();
+        $previous = null;
+
+        foreach ($this->periods as $period) {
+            $start = $period->includedStart();
+            $end = $period->includedEnd();
+
+            if (
+                $period::class !== Period::class
+                || ! $period->precision()->equals($minute)
+                || ($previous !== null && $start < $previous)
+                || $start > $end
+                || $start::class !== DateTimeImmutable::class
+                || $end::class !== DateTimeImmutable::class
+                || $start->format('e su') !== 'UTC 00000000'
+                || $end->format('e su') !== 'UTC 00000000'
+            ) {
+                return false;
+            }
+
+            $previous = $start;
+        }
+
+        return true;
+    }
+
+    /** @param list<Period> $others */
+    private function subtractOrderedMinutes(array $others): static
+    {
+        $result = new static();
+        $step = new \DateInterval('PT1M');
+        $first = 0;
+
+        foreach ($this->periods as $period) {
+            $start = $period->includedStart();
+            $end = $period->includedEnd();
+
+            // Only discard periods that cannot overlap any later start.
+            // Overlapping shifts may still need the same booking.
+            while (isset($others[$first]) && $others[$first]->includedEnd() < $start) {
+                $first++;
+            }
+
+            for ($i = $first; isset($others[$i]) && $others[$i]->includedStart() <= $end; $i++) {
+                $other = $others[$i];
+
+                if ($other->includedEnd() < $start) {
+                    continue;
+                }
+
+                if ($other->includedStart() > $start) {
+                    $result[] = PeriodFactory::makeWithBoundaries(
+                        Period::class,
+                        $start,
+                        $other->includedStart()->sub($step),
+                        $period->precision(),
+                        $period->boundaries(),
+                    );
+                }
+
+                if ($other->includedEnd() >= $end) {
+                    continue 2;
+                }
+
+                $start = $other->includedEnd()->add($step);
+            }
+
+            $result[] = PeriodFactory::makeWithBoundaries(
+                Period::class,
+                $start,
+                $end,
+                $period->precision(),
+                $period->boundaries(),
+            );
+        }
+
+        return $result;
     }
 
     private function overlap(PeriodCollection $others): PeriodCollection
