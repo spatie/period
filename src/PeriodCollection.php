@@ -42,6 +42,34 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
         return $overlap;
     }
 
+    private function hasOrderedUtcMinutes(): bool
+    {
+        $minute = Precision::MINUTE();
+        $previous = null;
+
+        foreach ($this->periods as $period) {
+            $start = $period->includedStart();
+            $end = $period->includedEnd();
+
+            if (
+                $period::class !== Period::class
+                || ! $period->precision()->equals($minute)
+                || ($previous !== null && $start < $previous)
+                || $start > $end
+                || $start::class !== DateTimeImmutable::class
+                || $end::class !== DateTimeImmutable::class
+                || $start->format('e su') !== 'UTC 00000000'
+                || $end->format('e su') !== 'UTC 00000000'
+            ) {
+                return false;
+            }
+
+            $previous = $start;
+        }
+
+        return true;
+    }
+
     public function boundaries(): ?Period
     {
         $start = null;
@@ -170,34 +198,6 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
         }
 
         return $collection;
-    }
-
-    private function hasOrderedUtcMinutes(): bool
-    {
-        $minute = Precision::MINUTE();
-        $previous = null;
-
-        foreach ($this->periods as $period) {
-            $start = $period->includedStart();
-            $end = $period->includedEnd();
-
-            if (
-                $period::class !== Period::class
-                || ! $period->precision()->equals($minute)
-                || ($previous !== null && $start < $previous)
-                || $start > $end
-                || $start::class !== DateTimeImmutable::class
-                || $end::class !== DateTimeImmutable::class
-                || $start->format('e su') !== 'UTC 00000000'
-                || $end->format('e su') !== 'UTC 00000000'
-            ) {
-                return false;
-            }
-
-            $previous = $start;
-        }
-
-        return true;
     }
 
     /** @param list<Period> $others */
