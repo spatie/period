@@ -33,7 +33,7 @@ it('is different', function (Period $a, Period $b) {
 })->with('differents');
 
 it('respects an overridden comparison when the day counts differ', function () {
-    $duration = new class(Period::make('2024-01-01', '2024-01-02')) extends PeriodDuration {
+    $duration = new class (Period::make('2024-01-01', '2024-01-02')) extends PeriodDuration {
         public function compareTo(PeriodDuration $other): int
         {
             return 0;
@@ -46,7 +46,7 @@ it('respects an overridden comparison when the day counts differ', function () {
 });
 
 it('computes each interval once when comparing unequal durations', function () {
-    $period = new class(
+    $period = new class (
         new DateTimeImmutable('2024-01-01'),
         new DateTimeImmutable('2024-01-03'),
         Spatie\Period\Precision::DAY(),
