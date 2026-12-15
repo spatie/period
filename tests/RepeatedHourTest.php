@@ -404,23 +404,31 @@ it('determines the gaps of a collection around a repeated hour', function () {
     expect($gaps[0]->equals(repeatedHourPeriod('2020-10-25 00:00:00', '2020-10-25 00:00:00')))->toBeTrue();
 });
 
-it('keeps periods with distinct endpoints in a repeated hour when filtering duplicates', function () {
-    $first = '2020-10-25 00:00:00';
-    $second = '2020-10-25 01:00:00';
+it('keeps periods with distinct endpoints in a repeated hour when filtering duplicates', function (string $timezone, string $first, string $second, Precision $precision) {
+    $first = repeatedHourDate($first, $timezone);
+    $second = repeatedHourDate($second, $timezone);
     $collection = new PeriodCollection(
-        repeatedHourPeriod($first, $first),
-        repeatedHourPeriod($first, $second),
-        repeatedHourPeriod($second, $second),
-        repeatedHourPeriod($first, $first),
+        Period::make($first, $first, $precision),
+        Period::make($first, $second, $precision),
+        Period::make($second, $second, $precision),
+        Period::make($first, $first, $precision),
     );
+
+    expect($collection[0]->asString())->toBe($collection[2]->asString());
+    expect($collection[0]->equals($collection[2]))->toBeFalse();
 
     $unique = $collection->unique();
 
+    expect($collection)->toHaveCount(4);
     expect($unique)->toHaveCount(3);
     expect($unique[0])->toBe($collection[3]);
-    expect($unique[1]->equals($collection[1]))->toBeTrue();
-    expect($unique[2]->equals($collection[2]))->toBeTrue();
-});
+    expect($unique[1])->toBe($collection[1]);
+    expect($unique[2])->toBe($collection[2]);
+})->with([
+    'Rome' => ['Europe/Rome', '2020-10-25 00:15:30', '2020-10-25 01:15:30'],
+    'Brussels' => ['Europe/Brussels', '2026-10-25 00:15:30', '2026-10-25 01:15:30'],
+    'New York' => ['America/New_York', '2026-11-01 05:15:30', '2026-11-01 06:15:30'],
+])->with([Precision::HOUR(), Precision::MINUTE(), Precision::SECOND()]);
 
 it('keeps one calendar day when midnight is skipped in one timezone', function () {
     $havana = new DateTimeImmutable('2020-03-08 12:00:00', new DateTimeZone('America/Havana'));
