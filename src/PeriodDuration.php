@@ -16,10 +16,21 @@ class PeriodDuration
 
     public function equals(PeriodDuration $other): bool
     {
-        return $this->startAndEndDatesAreTheSameAs($other)
-            || $this->includedStartAndEndDatesAreTheSameAs($other)
-            || $this->numberOfDaysIsTheSameAs($other)
-            || $this->compareTo($other) === 0;
+        if ($this->startAndEndDatesAreTheSameAs($other) || $this->includedStartAndEndDatesAreTheSameAs($other)) {
+            return true;
+        }
+
+        $here = $this->interval();
+        $there = $other->interval();
+
+        if ($this->numberOfDaysIsTheSameAs($here, $there)) {
+            return true;
+        }
+
+        // Subclasses may override the public comparison.
+        return static::class === self::class
+            ? $this->compareIntervals($here, $there) === 0
+            : $this->compareTo($other) === 0;
     }
 
     public function isLargerThan(PeriodDuration $other): bool
@@ -34,10 +45,12 @@ class PeriodDuration
 
     public function compareTo(PeriodDuration $other): int
     {
-        $now = new DateTimeImmutable('@' . time()); // Ensure a TimeZone independent instance
+        return $this->compareIntervals($this->interval(), $other->interval());
+    }
 
-        $here = $this->interval();
-        $there = $other->interval();
+    private function compareIntervals(DateInterval $here, DateInterval $there): int
+    {
+        $now = new DateTimeImmutable('@' . time());
 
         return $now->add($here)->getTimestamp() <=> $now->add($there)->getTimestamp();
     }
@@ -59,11 +72,8 @@ class PeriodDuration
             && $this->period->includedEnd() == $other->period->includedEnd();
     }
 
-    private function numberOfDaysIsTheSameAs(PeriodDuration $other)
+    private function numberOfDaysIsTheSameAs(DateInterval $here, DateInterval $there): bool
     {
-        $here = $this->interval();
-        $there = $other->interval();
-
         return $here->format('%a') === $there->format('%a');
     }
 }

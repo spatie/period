@@ -6,6 +6,22 @@ use Spatie\Period\Period;
 use Spatie\Period\PeriodCollection;
 use Spatie\Period\Precision;
 
+it('can resume at an appended period after reaching the end of a list', function () {
+    $collection = new PeriodCollection();
+    expect($collection->valid())->toBeFalse();
+
+    $first = Period::make('2024-01-01', '2024-01-02');
+    $second = Period::make('2024-01-03', '2024-01-04');
+    $collection[] = $first;
+    $collection->next();
+    expect($collection->valid())->toBeFalse();
+
+    $collection[] = $second;
+    expect($collection->valid())->toBeTrue();
+    expect($collection->current())->toBe($second);
+    expect(iterator_to_array($collection))->toBe([$first, $second]);
+});
+
 /**
  * A            [=====]      [===========]
  * B          [=========]          [========]
@@ -280,6 +296,62 @@ it('subtract a period from period collection', function () {
     expect(Period::make('1987-02-22', '1987-02-28')->equals($result[2]))->toBeTrue();
 });
 
+it('reuses bookings across overlapping shifts and preserves excluded bounds', function () {
+    $period = fn (string $start, string $end) => Period::make(
+        new DateTimeImmutable("2024-01-01 {$start} UTC"),
+        new DateTimeImmutable("2024-01-01 {$end} UTC"),
+        Precision::MINUTE(),
+        Boundaries::EXCLUDE_END(),
+    );
+    $shifts = new PeriodCollection($period('09:00', '12:00'), $period('10:00', '11:00'), $period('13:00', '14:00'));
+    $bookings = new PeriodCollection(
+        $period('08:00', '09:00'),
+        $period('09:30', '10:30'),
+        $period('10:00', '10:15'),
+        $period('10:45', '12:00'),
+    );
+
+    $free = $shifts->subtract($bookings);
+
+    expect($free)->toHaveCount(4);
+    foreach (['09:00-09:30', '10:30-10:45', '10:30-10:45', '13:00-14:00'] as $index => $expected) {
+        expect($free[$index]->isEndExcluded())->toBeTrue();
+        expect($free[$index]->start()->format('H:i') . '-' . $free[$index]->end()->format('H:i'))->toBe($expected);
+    }
+});
+
+it('preserves included minutes for every boundary in collection operations', function (Boundaries $boundaries, array $subtraction, array $union, array $gaps, string $timezone) {
+    $period = fn (string $start, string $end) => Period::make(
+        new DateTimeImmutable("2024-01-01 {$start} {$timezone}"),
+        new DateTimeImmutable("2024-01-01 {$end} {$timezone}"),
+        Precision::MINUTE(),
+        $boundaries,
+    );
+    $first = $period('10:00', '11:00');
+    $bookings = new PeriodCollection($first, $first, $period('11:00', '12:00'));
+    unset($bookings[0]);
+
+    $free = (new PeriodCollection($period('09:00', '13:00')))->subtract($bookings);
+    $includedMinutes = fn (PeriodCollection $collection) => array_map(
+        fn (Period $period) => $period->includedStart()->format('H:i') . '-' . $period->includedEnd()->format('H:i'),
+        iterator_to_array($collection),
+    );
+
+    expect($includedMinutes($free))->toBe($subtraction);
+    expect($includedMinutes($bookings->union()))->toBe($union);
+    expect($includedMinutes($bookings->gaps()))->toBe($gaps);
+
+    foreach ($free as $fragment) {
+        expect($fragment->isStartIncluded())->toBe($boundaries->startIncluded());
+        expect($fragment->isEndIncluded())->toBe($boundaries->endIncluded());
+    }
+})->with([
+    [Boundaries::EXCLUDE_NONE(), ['09:00-09:59', '12:01-13:00'], ['10:00-12:00'], []],
+    [Boundaries::EXCLUDE_START(), ['09:01-10:00', '12:01-13:00'], ['10:01-12:00'], []],
+    [Boundaries::EXCLUDE_END(), ['09:00-09:59', '12:00-12:59'], ['10:00-11:59'], []],
+    [Boundaries::EXCLUDE_ALL(), ['09:01-10:00', '11:00-11:00', '12:00-12:59'], ['10:01-10:59', '11:01-11:59'], ['11:00-11:00']],
+])->with(['UTC', 'Europe/Berlin']);
+
 /**
  * A           [=======] [===============]
  *
@@ -480,6 +552,34 @@ it('sorts collection', function () {
     expect($sorted[1]->equals($periods[1]))->toBeTrue();
     expect($sorted[2]->equals($periods[2]))->toBeTrue();
     expect($sorted[3]->equals($periods[3]))->toBeTrue();
+});
+
+it('merges nested and adjacent UTC minutes and keeps a one-minute gap', function () {
+    $period = fn (string $start, string $end) => Period::make(
+        new DateTimeImmutable("2024-01-01 {$start} UTC"),
+        new DateTimeImmutable("2024-01-01 {$end} UTC"),
+        Precision::MINUTE(),
+        Boundaries::EXCLUDE_END(),
+    );
+    $collection = new PeriodCollection(
+        $period('09:00', '10:00'),
+        $period('09:00', '09:15'),
+        $period('09:45', '10:15'),
+        $period('10:15', '11:00'),
+        $period('11:01', '11:02'),
+    );
+
+    $union = $collection->union();
+    $gaps = $collection->gaps();
+
+    expect($union)->toHaveCount(2);
+    expect($union[0]->start()->format('H:i'))->toBe('09:00');
+    expect($union[0]->end()->format('H:i'))->toBe('10:59');
+    expect($union[1]->start()->format('H:i'))->toBe('11:01');
+    expect($union[1]->end()->format('H:i'))->toBe('11:01');
+    expect($gaps)->toHaveCount(1);
+    expect($gaps[0]->start()->format('H:i'))->toBe('11:00');
+    expect($gaps[0]->end()->format('H:i'))->toBe('11:00');
 });
 
 it('unions collection', function () {

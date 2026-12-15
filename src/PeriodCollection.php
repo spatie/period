@@ -42,6 +42,34 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
         return $overlap;
     }
 
+    private function hasOrderedUtcMinutes(): bool
+    {
+        $minute = Precision::MINUTE();
+        $previous = null;
+
+        foreach ($this->periods as $period) {
+            $start = $period->includedStart();
+            $end = $period->includedEnd();
+
+            if (
+                $period::class !== Period::class
+                || ! $period->precision()->equals($minute)
+                || ($previous !== null && $start < $previous)
+                || $start > $end
+                || $start::class !== DateTimeImmutable::class
+                || $end::class !== DateTimeImmutable::class
+                || $start->format('e su') !== 'UTC 00000000'
+                || $end->format('e su') !== 'UTC 00000000'
+            ) {
+                return false;
+            }
+
+            $previous = $start;
+        }
+
+        return true;
+    }
+
     public function boundaries(): ?Period
     {
         $start = null;
@@ -73,6 +101,10 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
 
     public function gaps(): static
     {
+        if (count($this->periods) > 1 && $this->hasOrderedUtcMinutes()) {
+            return $this->mergeInOrder(gaps: true);
+        }
+
         $boundaries = $this->boundaries();
 
         if (! $boundaries) {
@@ -80,6 +112,46 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
         }
 
         return $boundaries->subtract(...array_values($this->periods));
+    }
+
+    private function mergeInOrder(bool $gaps): static
+    {
+        $result = new static();
+        $minute = Precision::MINUTE();
+        $step = $minute->interval();
+        $start = null;
+        $end = null;
+
+        foreach ($this->periods as $period) {
+            $next = $period->includedStart();
+
+            if ($end === null) {
+                $start = $next;
+                $end = $period->includedEnd();
+
+                continue;
+            }
+
+            if ($next > $end) {
+                $after = $end->add($step);
+
+                // Adjacent periods belong to the same run.
+                if ($next > $after) {
+                    $result[] = $gaps
+                        ? Period::make($after, $next->sub($step), $minute)
+                        : Period::make($start, $end, $minute);
+                    $start = $next;
+                }
+            }
+
+            $end = max($end, $period->includedEnd());
+        }
+
+        if (! $gaps && $start !== null) {
+            $result[] = Period::make($start, $end, $minute);
+        }
+
+        return $result;
     }
 
     public function intersect(Period $intersection): static
@@ -156,6 +228,10 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
             return clone $this;
         }
 
+        if ($others->count() > 1 && $others->hasOrderedUtcMinutes() && $this->hasOrderedUtcMinutes()) {
+            return $this->subtractOrderedMinutes(array_values($others->periods));
+        }
+
         $collection = new static();
         $otherPeriods = array_values($others->periods);
 
@@ -166,6 +242,59 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
         }
 
         return $collection;
+    }
+
+    /** @param list<Period> $others */
+    private function subtractOrderedMinutes(array $others): static
+    {
+        $result = new static();
+        $step = Precision::MINUTE()->interval();
+        $first = 0;
+
+        foreach ($this->periods as $period) {
+            $start = $period->includedStart();
+            $end = $period->includedEnd();
+
+            // Only discard periods that cannot overlap any later start.
+            // Overlapping shifts may still need the same booking.
+            while (isset($others[$first]) && $others[$first]->includedEnd() < $start) {
+                $first++;
+            }
+
+            for ($index = $first; isset($others[$index]) && $others[$index]->includedStart() <= $end; $index++) {
+                $other = $others[$index];
+
+                if ($other->includedEnd() < $start) {
+                    continue;
+                }
+
+                if ($other->includedStart() > $start) {
+                    $result[] = PeriodFactory::makeWithBoundaries(
+                        Period::class,
+                        $start,
+                        $other->includedStart()->sub($step),
+                        $period->precision(),
+                        $period->boundaries(),
+                    );
+                }
+
+                if ($other->includedEnd() >= $end) {
+                    continue 2;
+                }
+
+                $start = $other->includedEnd()->add($step);
+            }
+
+            $result[] = PeriodFactory::makeWithBoundaries(
+                Period::class,
+                $start,
+                $end,
+                $period->precision(),
+                $period->boundaries(),
+            );
+        }
+
+        return $result;
     }
 
     private function overlap(PeriodCollection $others): PeriodCollection
@@ -281,6 +410,10 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
 
     public function union(): PeriodCollection
     {
+        if (count($this->periods) > 1 && $this->hasOrderedUtcMinutes()) {
+            return $this->mergeInOrder(gaps: false);
+        }
+
         $boundaries = $this->boundaries();
 
         if (! $boundaries) {

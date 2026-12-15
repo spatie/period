@@ -170,3 +170,32 @@ it('is not equal to a period with another start or end', function () {
     expect($period->equals(Period::make('2018-01-02', '2018-01-15')))->toBeFalse();
     expect($period->equals(Period::make('2018-01-01', '2018-01-14')))->toBeFalse();
 });
+
+it('counts whole elapsed units across a skipped hour including both endpoints', function (Precision $precision, int $expected) {
+    $period = new Period(
+        new DateTimeImmutable('2024-03-31 01:00:00 Europe/Berlin'),
+        new DateTimeImmutable('2024-03-31 03:59:59 Europe/Berlin'),
+        $precision,
+        Boundaries::EXCLUDE_NONE(),
+    );
+
+    expect($period->length())->toBe($expected);
+})->with([
+    [Precision::HOUR(), 2],
+    [Precision::MINUTE(), 120],
+    [Precision::SECOND(), 7200],
+]);
+
+it('counts calendar units like iteration across year boundaries', function (Precision $precision, string $start, string $end, Boundaries $bounds) {
+    $period = new Period(new DateTimeImmutable($start), new DateTimeImmutable($end), $precision, $bounds);
+
+    expect($period->length())->toBe(iterator_count($period));
+})->with([
+    [Precision::MONTH(), '2023-12-01 UTC', '2024-03-01 UTC', Boundaries::EXCLUDE_ALL()],
+    [Precision::YEAR(), '2019-01-01 UTC', '2025-01-01 UTC', Boundaries::EXCLUDE_END()],
+    [Precision::YEAR(), '2020-06-01 UTC', '2024-05-01 UTC', Boundaries::EXCLUDE_NONE()],
+    [Precision::MONTH(), '2024-01-01 UTC', '2024-01-01 UTC', Boundaries::EXCLUDE_ALL()],
+    [Precision::MONTH(), '2024-01-31 UTC', '2024-03-01 UTC', Boundaries::EXCLUDE_NONE()],
+    [Precision::YEAR(), '2020-02-29 UTC', '2024-02-29 UTC', Boundaries::EXCLUDE_NONE()],
+    [Precision::MONTH(), '2024-01-01 Europe/Berlin', '2024-06-01 Europe/Berlin', Boundaries::EXCLUDE_NONE()],
+]);

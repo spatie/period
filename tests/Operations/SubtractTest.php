@@ -326,3 +326,42 @@ it('preserves subtraction fragments around a skipped calendar day', function () 
     expect($diff)->toHaveCount(1);
     expect($diff[0]->equals(Period::make($day('2011-12-31'), $day('2011-12-31'))))->toBeTrue();
 });
+
+it('subtracts UTC minute bookings across midnight', function () {
+    $minute = Precision::MINUTE();
+    $shift = Period::make('2024-02-29 23:30:00 UTC', '2024-03-01 01:00:00 UTC', $minute, format: 'Y-m-d H:i:s e');
+    $first = Period::make('2024-02-29 23:45:00 UTC', '2024-03-01 00:15:00 UTC', $minute, format: 'Y-m-d H:i:s e');
+    $second = Period::make('2024-03-01 00:30:00 UTC', '2024-03-01 00:59:00 UTC', $minute, format: 'Y-m-d H:i:s e');
+
+    $free = $shift->subtract($second, $first);
+
+    expect($free)->toHaveCount(3);
+    expect($free[0]->end()->format('Y-m-d H:i'))->toBe('2024-02-29 23:44');
+    expect($free[1]->start()->format('Y-m-d H:i'))->toBe('2024-03-01 00:16');
+    expect($free[1]->end()->format('H:i'))->toBe('00:29');
+    expect($free[2]->start()->format('H:i'))->toBe('01:00');
+});
+
+it('preserves sequential subtraction for unrounded UTC minute bounds', function (string $start, string $end) {
+    $minute = Precision::MINUTE();
+    $shift = Period::make(new DateTimeImmutable('2024-01-01 09:00 UTC'), new DateTimeImmutable('2024-01-01 17:00 UTC'), $minute);
+    $first = new Period(
+        new DateTimeImmutable("2024-01-01 {$start} UTC"),
+        new DateTimeImmutable("2024-01-01 {$end} UTC"),
+        $minute,
+        Boundaries::EXCLUDE_NONE(),
+    );
+    $second = Period::make(new DateTimeImmutable('2024-01-01 14:00 UTC'), new DateTimeImmutable('2024-01-01 15:00 UTC'), $minute);
+
+    $expected = $shift->subtract($first)->subtract($second);
+    $actual = $shift->subtract($first, $second);
+
+    expect($actual)->toHaveCount(count($expected));
+
+    foreach ($expected as $index => $period) {
+        expect($actual[$index]->equals($period))->toBeTrue();
+    }
+})->with([
+    ['10:00:30', '11:00:00'],
+    ['10:00:00', '11:00:00.000001'],
+]);

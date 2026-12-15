@@ -107,6 +107,23 @@ class Precision
 
     public function roundDate(DateTimeInterface $date): DateTimeImmutable
     {
+        if ($date::class === DateTimeImmutable::class) {
+            // UTC has no skipped midnights or repeated hours.
+            if ($this->mask === self::DAY && $date->getTimezone()->getName() === 'UTC') {
+                return $date->setTime(0, 0);
+            }
+
+            // An aligned clock time already identifies the right occurrence of a repeated hour.
+            if (match ($this->mask) {
+                self::HOUR => $date->format('isu') === '0000000000',
+                self::MINUTE => $date->format('su') === '00000000',
+                self::SECOND => $date->format('u') === '000000',
+                default => false,
+            }) {
+                return $date;
+            }
+        }
+
         [$year, $month, $day, $hour, $minute, $second] = explode(' ', $date->format('Y m d H i s'));
 
         $month = (self::MONTH & $this->mask) === self::MONTH ? $month : '01';
@@ -160,6 +177,13 @@ class Precision
     {
         if (
             $this->higherThan(self::DAY())
+            // UTC has no missing midnights, so aligning the clock times is redundant.
+            || (
+                $start::class === DateTimeImmutable::class
+                && $end::class === DateTimeImmutable::class
+                && $start->getTimezone()->getName() === 'UTC'
+                && $end->getTimezone()->getName() === 'UTC'
+            )
             || $start != $this->roundDate($start)
             || $end != $this->roundDate($end)
         ) {
