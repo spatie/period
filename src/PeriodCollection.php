@@ -254,7 +254,12 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
     {
         $uniquePeriods = [];
         foreach ($this->periods as $period) {
-            $uniquePeriods[$period->asString()] = $period;
+            $key = $period->asString();
+            if ($period->precision()->higherThan(Precision::DAY())) {
+                $key = implode(':', [$key, $period->start()->format('U'), $period->end()->format('U')]);
+            }
+
+            $uniquePeriods[$key] = $period;
         }
 
         return new static(...array_values($uniquePeriods));
