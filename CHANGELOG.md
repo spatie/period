@@ -2,6 +2,15 @@
 
 All notable changes to `period` will be documented in this file
 
+## 2.4.4 - 2026-12-15
+
+- Fix `PeriodCollection::unique()` dropping distinct periods when clocks go back and an hour repeats. Hour, minute and second precision now keep periods with different endpoint timestamps; day, month and year precision retain their existing calendar-based duplicate filtering. (#162)
+- Expand regression coverage for repeated hours in Rome, Brussels and New York, including exact duplicates and periods spanning both occurrences.
+
+Thanks to @manch1915 for the fix!
+
+**Full Changelog**: https://github.com/spatie/period/compare/2.4.3...2.4.4
+
 ## 2.4.3 - 2026-11-23
 
 - Fix collection iteration after removing items, including removing the first item. Items appended during a loop are still visited. (#156)
@@ -151,11 +160,11 @@ Revert previous release
 
 ## 1.4.4 - 2019-08-05
 
-- ~Performance improvement in `Period::contains()` (#46)~ edit: this change wasn't merged and targeted at 2.0
+- \~Performance improvement in `Period::contains()` (#46)\~ edit: this change wasn't merged and targeted at 2.0
 
 ## 1.4.3 - 2019-07-09
 
-- ~Improve iterator performance (#42)~ edit: this change wasn't merged and targeted at 2.0
+- \~Improve iterator performance (#42)\~ edit: this change wasn't merged and targeted at 2.0
 
 ## 1.4.2 - 2019-05-27
 
