@@ -44,6 +44,10 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
 
     private function hasOrderedUtcMinutes(): bool
     {
+        if (static::class !== self::class) {
+            return false;
+        }
+
         $minute = Precision::MINUTE();
         $previous = null;
 

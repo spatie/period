@@ -582,6 +582,21 @@ it('merges nested and adjacent UTC minutes and keeps a one-minute gap', function
     expect($gaps[0]->end()->format('H:i'))->toBe('11:00');
 });
 
+it('preserves overridden subtraction when a collection subclass computes its union', function () {
+    $start = new DateTimeImmutable('2024-01-01 09:00 UTC');
+    $collection = new class (
+        Period::make($start, $start->modify('+1 hour'), Precision::MINUTE()),
+        Period::make($start->modify('+2 hours'), $start->modify('+3 hours'), Precision::MINUTE()),
+    ) extends PeriodCollection {
+        public function subtract(PeriodCollection | Period $others): static
+        {
+            return new static();
+        }
+    };
+
+    expect($collection->union())->toBeInstanceOf($collection::class)->toHaveCount(0);
+});
+
 it('unions collection', function () {
     $collection = new PeriodCollection(
         Period::make('2018-01-30', '2018-01-31'),
