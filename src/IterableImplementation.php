@@ -48,6 +48,10 @@ trait IterableImplementation
             return true;
         }
 
+        if (array_is_list($this->periods)) {
+            return false;
+        }
+
         $remainingKeys = array_filter(
             array_keys($this->periods),
             fn ($key) => is_int($key) && $key > $this->position,

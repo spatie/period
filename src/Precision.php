@@ -107,6 +107,27 @@ class Precision
 
     public function roundDate(DateTimeInterface $date): DateTimeImmutable
     {
+        // UTC has no skipped midnights or repeated hours.
+        if ($this->mask === self::DAY) {
+            if ($this->isPlainUtcDate($date)) {
+                return $date->setTime(0, 0);
+            }
+        }
+
+        if ($date::class === DateTimeImmutable::class) {
+            // An aligned clock time already identifies the right occurrence of a repeated hour.
+            $isAligned = match ($this->mask) {
+                self::HOUR => $date->format('i:s.u') === '00:00.000000',
+                self::MINUTE => $date->format('s.u') === '00.000000',
+                self::SECOND => $date->format('u') === '000000',
+                default => false,
+            };
+
+            if ($isAligned) {
+                return $date;
+            }
+        }
+
         [$year, $month, $day, $hour, $minute, $second] = explode(' ', $date->format('Y m d H i s'));
 
         $month = (self::MONTH & $this->mask) === self::MONTH ? $month : '01';
@@ -120,6 +141,15 @@ class Precision
             implode(' ', [$year, $month, $day, $hour, $minute, $second]),
             (self::HOUR & $this->mask) === self::HOUR
         );
+    }
+
+    private function isPlainUtcDate(DateTimeInterface $date): bool
+    {
+        if ($date::class !== DateTimeImmutable::class) {
+            return false;
+        }
+
+        return $date->getTimezone()->getName() === 'UTC';
     }
 
     public function ceilDate(DateTimeInterface $date, Precision $precision): DateTimeImmutable
@@ -158,11 +188,22 @@ class Precision
 
     public function diff(DateTimeImmutable $start, DateTimeImmutable $end, bool $absolute = false): DateInterval
     {
-        if (
-            $this->higherThan(self::DAY())
-            || $start != $this->roundDate($start)
-            || $end != $this->roundDate($end)
-        ) {
+        if ($this->higherThan(self::DAY())) {
+            return $start->diff($end, $absolute);
+        }
+
+        // UTC has no missing midnights, so aligning the clock times is redundant.
+        if ($this->isPlainUtcDate($start)) {
+            if ($this->isPlainUtcDate($end)) {
+                return $start->diff($end, $absolute);
+            }
+        }
+
+        if ($start != $this->roundDate($start)) {
+            return $start->diff($end, $absolute);
+        }
+
+        if ($end != $this->roundDate($end)) {
             return $start->diff($end, $absolute);
         }
 

@@ -31,3 +31,16 @@ it('is different', function (Period $a, Period $b) {
 
     expect($duration->equals($other))->toBeFalse();
 })->with('differents');
+
+it('respects an overridden comparison when the day counts differ', function () {
+    $duration = new class (Period::make('2024-01-01', '2024-01-02')) extends PeriodDuration {
+        public function compareTo(PeriodDuration $other): int
+        {
+            return 0;
+        }
+    };
+    $other = Period::make('2024-01-01', '2024-01-05')->duration();
+
+    expect($duration->equals($other))->toBeTrue();
+    expect($other->equals($duration))->toBeFalse();
+});

@@ -66,8 +66,6 @@ trait PeriodGetters
 
     public function length(): int
     {
-        // Length of month and year are not fixed, so we can't predict the length without iterate
-        // TODO: maybe we can use cal_days_in_month ?
         if ($this->precision->equals(Precision::MONTH(), Precision::YEAR())) {
             return iterator_count($this);
         }
@@ -78,20 +76,17 @@ trait PeriodGetters
             }
         }
 
-        if ($this->precision->equals(Precision::HOUR(), Precision::MINUTE(), Precision::SECOND())) {
-            $length = abs($this->includedEnd()->getTimestamp() - $this->includedStart()->getTimestamp());
+        $secondsPerUnit = match ($this->precision->intervalName()) {
+            'h' => 3600,
+            'i' => 60,
+            's' => 1,
+            default => null,
+        };
 
-            if ($this->precision->equals(Precision::SECOND())) {
-                return $length + 1;
-            }
+        if ($secondsPerUnit !== null) {
+            $seconds = abs($this->includedEnd()->getTimestamp() - $this->includedStart()->getTimestamp());
 
-            $length = floor($length / 60);
-
-            if ($this->precision->equals(Precision::MINUTE())) {
-                return $length + 1;
-            }
-
-            return floor($length / 60) + 1;
+            return intdiv($seconds, $secondsPerUnit) + 1;
         }
 
         return $this->precision->diff($this->includedStart(), $this->includedEnd())->days + 1;
