@@ -2,6 +2,19 @@
 
 All notable changes to `period` will be documented in this file
 
+## 2.4.6 - 2026-12-15
+
+- Speed up subtraction, union and gaps for ordered, minute-aligned UTC collections, while retaining the existing paths for other inputs and subclass overrides. (#176)
+- Avoid reconstructing already aligned immutable clock dates and simplify UTC day rounding. Repeated hours retain their original occurrence. (#176)
+- Count elapsed hours, minutes and seconds with integer division, and avoid allocating keys when list iteration ends. (#176)
+- Skip missing-midnight normalization for plain UTC dates and reuse intervals during duration comparisons. Existing calendar, boundary and timezone behavior remains unchanged. (#176)
+
+No public API changes. Month/year lengths still use iteration. The DST fix from 2.4.4 and the disjoint-overlap improvement from 2.4.5 remain intact.
+
+Thanks to @andreybolonin for the performance proposals and tests, and @freekmurze for reviewing, simplifying and integrating the changes in https://github.com/spatie/period/pull/176.
+
+**Full Changelog**: https://github.com/spatie/period/compare/2.4.5...2.4.6
+
 ## 2.4.5 - 2026-12-15
 
 - Speed up `Period::overlap()` by returning early when the included endpoints cannot overlap. Inclusive and excluded boundaries, empty periods, precision validation, and timezone comparisons retain their existing behavior. (#175)
