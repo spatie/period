@@ -2,6 +2,15 @@
 
 All notable changes to `period` will be documented in this file
 
+## 2.4.5 - 2026-12-15
+
+- Speed up `Period::overlap()` by returning early when the included endpoints cannot overlap. Inclusive and excluded boundaries, empty periods, precision validation, and timezone comparisons retain their existing behavior. (#175)
+- Add regression coverage for shared endpoints, mismatched precisions, and periods in different timezones, in both argument orders.
+
+Thanks to @andreybolonin for the performance improvement!
+
+**Full Changelog**: https://github.com/spatie/period/compare/2.4.4...2.4.5
+
 ## 2.4.4 - 2026-12-15
 
 - Fix `PeriodCollection::unique()` dropping distinct periods when clocks go back and an hour repeats. Hour, minute and second precision now keep periods with different endpoint timestamps; day, month and year precision retain their existing calendar-based duplicate filtering. (#162)
