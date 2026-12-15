@@ -66,29 +66,8 @@ trait PeriodGetters
 
     public function length(): int
     {
-        $unit = $this->precision->intervalName();
-
-        if ($unit === 'm' || $unit === 'y') {
-            $start = $this->includedStart();
-            $end = $this->includedEnd();
-
-            // Midnight on the first of a UTC month cannot drift when stepping
-            // by months or years. Other dates can overflow or cross a clock change.
-            if (
-                static::class !== self::class
-                || $start > $end
-                || $start::class !== DateTimeImmutable::class
-                || $end::class !== DateTimeImmutable::class
-                || $start->format('e d H:i:s.u') !== 'UTC 01 00:00:00.000000'
-                || $end->format('e d H:i:s.u') !== 'UTC 01 00:00:00.000000'
-            ) {
-                return iterator_count($this);
-            }
-
-            $years = (int) $end->format('Y') - (int) $start->format('Y');
-            $months = $years * 12 + (int) $end->format('n') - (int) $start->format('n');
-
-            return ($unit === 'm' ? $months : intdiv($months, 12)) + 1;
+        if ($this->precision->equals(Precision::MONTH(), Precision::YEAR())) {
+            return iterator_count($this);
         }
 
         if ($this->includedStart() > $this->includedEnd()) {
@@ -97,7 +76,7 @@ trait PeriodGetters
             }
         }
 
-        $secondsPerUnit = match ($unit) {
+        $secondsPerUnit = match ($this->precision->intervalName()) {
             'h' => 3600,
             'i' => 60,
             's' => 1,

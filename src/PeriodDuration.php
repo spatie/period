@@ -16,7 +16,11 @@ class PeriodDuration
 
     public function equals(PeriodDuration $other): bool
     {
-        if ($this->startAndEndDatesAreTheSameAs($other) || $this->includedStartAndEndDatesAreTheSameAs($other)) {
+        if ($this->startAndEndDatesAreTheSameAs($other)) {
+            return true;
+        }
+
+        if ($this->includedStartAndEndDatesAreTheSameAs($other)) {
             return true;
         }
 
@@ -27,10 +31,11 @@ class PeriodDuration
             return true;
         }
 
-        // Subclasses may override the public comparison.
-        return static::class === self::class
-            ? $this->compareIntervals($here, $there) === 0
-            : $this->compareTo($other) === 0;
+        if (static::class !== self::class) {
+            return $this->compareTo($other) === 0;
+        }
+
+        return $this->compareIntervals($here, $there) === 0;
     }
 
     public function isLargerThan(PeriodDuration $other): bool
