@@ -48,14 +48,24 @@ trait PeriodOperations
 
         $this->ensurePrecisionMatches($other);
 
-        $includedStart = $this->includedStart() > $other->includedStart()
-            ? $this->includedStart()
-            : $other->includedStart();
+        $end = $this->includedEnd();
+        $otherStart = $other->includedStart();
 
-        $includedEnd = $this->includedEnd() < $other->includedEnd()
-            ? $this->includedEnd()
-            : $other->includedEnd();
+        if ($otherStart > $end) {
+            return null;
+        }
 
+        $start = $this->includedStart();
+        $otherEnd = $other->includedEnd();
+
+        if ($start > $otherEnd) {
+            return null;
+        }
+
+        $includedStart = $start > $otherStart ? $start : $otherStart;
+        $includedEnd = $end < $otherEnd ? $end : $otherEnd;
+
+        // Excluding endpoints may leave an empty period inside the other one.
         if ($includedStart > $includedEnd) {
             return null;
         }

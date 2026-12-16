@@ -2,6 +2,47 @@
 
 All notable changes to `period` will be documented in this file
 
+## 2.4.7 - 2026-12-16
+
+- Fix `PeriodCollection::gaps()` throwing a `TypeError` on nonempty collection subclasses. It now returns the subclass, consistent with the other subclass-preserving collection methods. (#177)
+- Keep the 2.4.6 fast-path guards and subclass overrides intact. Plain `PeriodCollection` results are unchanged.
+- Add regression coverage for the subclass return type and gap contents.
+
+Thanks to @codemaster844 for the fix and regression test in https://github.com/spatie/period/pull/177!
+
+**Full Changelog**: https://github.com/spatie/period/compare/2.4.6...2.4.7
+
+## 2.4.6 - 2026-12-15
+
+- Speed up subtraction, union and gaps for ordered, minute-aligned UTC collections, while retaining the existing paths for other inputs and subclass overrides. (#176)
+- Avoid reconstructing already aligned immutable clock dates and simplify UTC day rounding. Repeated hours retain their original occurrence. (#176)
+- Count elapsed hours, minutes and seconds with integer division, and avoid allocating keys when list iteration ends. (#176)
+- Skip missing-midnight normalization for plain UTC dates and reuse intervals during duration comparisons. Existing calendar, boundary and timezone behavior remains unchanged. (#176)
+
+No public API changes. Month/year lengths still use iteration. The DST fix from 2.4.4 and the disjoint-overlap improvement from 2.4.5 remain intact.
+
+Thanks to @andreybolonin for the performance proposals and tests, and @freekmurze for reviewing, simplifying and integrating the changes in https://github.com/spatie/period/pull/176.
+
+**Full Changelog**: https://github.com/spatie/period/compare/2.4.5...2.4.6
+
+## 2.4.5 - 2026-12-15
+
+- Speed up `Period::overlap()` by returning early when the included endpoints cannot overlap. Inclusive and excluded boundaries, empty periods, precision validation, and timezone comparisons retain their existing behavior. (#175)
+- Add regression coverage for shared endpoints, mismatched precisions, and periods in different timezones, in both argument orders.
+
+Thanks to @andreybolonin for the performance improvement!
+
+**Full Changelog**: https://github.com/spatie/period/compare/2.4.4...2.4.5
+
+## 2.4.4 - 2026-12-15
+
+- Fix `PeriodCollection::unique()` dropping distinct periods when clocks go back and an hour repeats. Hour, minute and second precision now keep periods with different endpoint timestamps; day, month and year precision retain their existing calendar-based duplicate filtering. (#162)
+- Expand regression coverage for repeated hours in Rome, Brussels and New York, including exact duplicates and periods spanning both occurrences.
+
+Thanks to @manch1915 for the fix!
+
+**Full Changelog**: https://github.com/spatie/period/compare/2.4.3...2.4.4
+
 ## 2.4.3 - 2026-11-23
 
 - Fix collection iteration after removing items, including removing the first item. Items appended during a loop are still visited. (#156)
@@ -151,11 +192,11 @@ Revert previous release
 
 ## 1.4.4 - 2019-08-05
 
-- ~Performance improvement in `Period::contains()` (#46)~ edit: this change wasn't merged and targeted at 2.0
+- \~Performance improvement in `Period::contains()` (#46)\~ edit: this change wasn't merged and targeted at 2.0
 
 ## 1.4.3 - 2019-07-09
 
-- ~Improve iterator performance (#42)~ edit: this change wasn't merged and targeted at 2.0
+- \~Improve iterator performance (#42)\~ edit: this change wasn't merged and targeted at 2.0
 
 ## 1.4.2 - 2019-05-27
 
