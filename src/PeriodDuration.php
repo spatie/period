@@ -16,10 +16,26 @@ class PeriodDuration
 
     public function equals(PeriodDuration $other): bool
     {
-        return $this->startAndEndDatesAreTheSameAs($other)
-            || $this->includedStartAndEndDatesAreTheSameAs($other)
-            || $this->numberOfDaysIsTheSameAs($other)
-            || $this->compareTo($other) === 0;
+        if ($this->startAndEndDatesAreTheSameAs($other)) {
+            return true;
+        }
+
+        if ($this->includedStartAndEndDatesAreTheSameAs($other)) {
+            return true;
+        }
+
+        $here = $this->interval();
+        $there = $other->interval();
+
+        if ($here->format('%a %h %i %s') === $there->format('%a %h %i %s')) {
+            return true;
+        }
+
+        if (static::class !== self::class) {
+            return $this->compareTo($other) === 0;
+        }
+
+        return $this->compareIntervals($here, $there) === 0;
     }
 
     public function isLargerThan(PeriodDuration $other): bool
@@ -34,10 +50,12 @@ class PeriodDuration
 
     public function compareTo(PeriodDuration $other): int
     {
-        $now = new DateTimeImmutable('@' . time()); // Ensure a TimeZone independent instance
+        return $this->compareIntervals($this->interval(), $other->interval());
+    }
 
-        $here = $this->interval();
-        $there = $other->interval();
+    private function compareIntervals(DateInterval $here, DateInterval $there): int
+    {
+        $now = new DateTimeImmutable('@' . time());
 
         return $now->add($here)->getTimestamp() <=> $now->add($there)->getTimestamp();
     }
@@ -57,13 +75,5 @@ class PeriodDuration
     {
         return $this->period->includedStart() == $other->period->includedStart()
             && $this->period->includedEnd() == $other->period->includedEnd();
-    }
-
-    private function numberOfDaysIsTheSameAs(PeriodDuration $other)
-    {
-        $here = $this->interval();
-        $there = $other->interval();
-
-        return $here->format('%a %h %i %s') === $there->format('%a %h %i %s');
     }
 }

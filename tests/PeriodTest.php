@@ -170,3 +170,18 @@ it('is not equal to a period with another start or end', function () {
     expect($period->equals(Period::make('2018-01-02', '2018-01-15')))->toBeFalse();
     expect($period->equals(Period::make('2018-01-01', '2018-01-14')))->toBeFalse();
 });
+
+it('counts whole elapsed units across a skipped hour including both endpoints', function (Precision $precision, int $expected) {
+    $period = new Period(
+        new DateTimeImmutable('2024-03-31 01:00:00 Europe/Berlin'),
+        new DateTimeImmutable('2024-03-31 03:59:59 Europe/Berlin'),
+        $precision,
+        Boundaries::EXCLUDE_NONE(),
+    );
+
+    expect($period->length())->toBe($expected);
+})->with([
+    [Precision::HOUR(), 2],
+    [Precision::MINUTE(), 120],
+    [Precision::SECOND(), 7200],
+]);

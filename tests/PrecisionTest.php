@@ -183,3 +183,15 @@ it('lists all precisions from year to second', function () {
 
     expect($names)->toEqual(['y', 'm', 'd', 'h', 'i', 's']);
 });
+
+it('rounds UTC dates without retaining fractional seconds', function (Precision $precision, string $time, string $expected) {
+    $date = new DateTimeImmutable("2024-02-29 {$time}", new DateTimeZone('UTC'));
+    $rounded = $precision->roundDate($date);
+
+    expect($rounded->format('Y-m-d H:i:s.u e'))->toBe("2024-02-29 {$expected}.000000 UTC");
+})->with([
+    [Precision::DAY(), '23:59:59.999999', '00:00:00'],
+    [Precision::MINUTE(), '10:15:00.000000', '10:15:00'],
+    [Precision::MINUTE(), '10:15:00.000001', '10:15:00'],
+    [Precision::MINUTE(), '10:15:59.000000', '10:15:00'],
+]);
