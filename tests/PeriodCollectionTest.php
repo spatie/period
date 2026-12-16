@@ -597,6 +597,19 @@ it('preserves overridden subtraction when a collection subclass computes its uni
     expect($collection->union())->toBeInstanceOf($collection::class)->toHaveCount(0);
 });
 
+it('returns the gaps of a collection subclass as that subclass', function () {
+    $collection = new class (
+        Period::make('2018-01-01', '2018-01-05'),
+        Period::make('2018-01-10', '2018-01-15'),
+    ) extends PeriodCollection {
+    };
+
+    $gaps = $collection->gaps();
+
+    expect($gaps)->toBeInstanceOf($collection::class)->toHaveCount(1);
+    expect($gaps[0]->equals(Period::make('2018-01-06', '2018-01-09')))->toBeTrue();
+});
+
 it('unions collection', function () {
     $collection = new PeriodCollection(
         Period::make('2018-01-30', '2018-01-31'),

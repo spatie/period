@@ -136,7 +136,8 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
             return static::make();
         }
 
-        return $boundaries->subtract(...array_values($this->periods));
+        // Period::subtract() returns a PeriodCollection, not an instance of a subclass.
+        return static::make(...$boundaries->subtract(...array_values($this->periods))->periods);
     }
 
     private function mergeInOrder(bool $gaps): static
