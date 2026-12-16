@@ -2,6 +2,16 @@
 
 All notable changes to `period` will be documented in this file
 
+## 2.4.7 - 2026-12-16
+
+- Fix `PeriodCollection::gaps()` throwing a `TypeError` on nonempty collection subclasses. It now returns the subclass, consistent with the other subclass-preserving collection methods. (#177)
+- Keep the 2.4.6 fast-path guards and subclass overrides intact. Plain `PeriodCollection` results are unchanged.
+- Add regression coverage for the subclass return type and gap contents.
+
+Thanks to @codemaster844 for the fix and regression test in https://github.com/spatie/period/pull/177!
+
+**Full Changelog**: https://github.com/spatie/period/compare/2.4.6...2.4.7
+
 ## 2.4.6 - 2026-12-15
 
 - Speed up subtraction, union and gaps for ordered, minute-aligned UTC collections, while retaining the existing paths for other inputs and subclass overrides. (#176)
