@@ -79,6 +79,20 @@ it('can renew a period', function () {
     expect($period->length())->toEqual($renewal->length());
 });
 
+it('can renew a period with excluded boundaries', function (Boundaries $boundaries, string $expected) {
+    $period = Period::make('2018-01-01', '2018-01-10', Precision::DAY(), $boundaries);
+
+    $renewal = $period->renew();
+
+    expect($renewal->asString())->toBe($expected);
+    expect($renewal->touchesWith($period))->toBeTrue();
+    expect($renewal->length())->toBe($period->length());
+})->with([
+    'exclude start' => [Boundaries::EXCLUDE_START(), '(2018-01-10,2018-01-19]'],
+    'exclude end' => [Boundaries::EXCLUDE_END(), '[2018-01-10,2018-01-19)'],
+    'exclude all' => [Boundaries::EXCLUDE_ALL(), '(2018-01-09,2018-01-18)'],
+]);
+
 it('has a duration', function () {
     $a = Period::make('2018-01-01', '2018-01-15');
     $b = Period::make('2018-02-01', '2018-02-15');
