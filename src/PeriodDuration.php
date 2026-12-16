@@ -27,7 +27,7 @@ class PeriodDuration
         $here = $this->interval();
         $there = $other->interval();
 
-        if ($this->numberOfDaysIsTheSameAs($here, $there)) {
+        if ($here->format('%a %h %i %s') === $there->format('%a %h %i %s')) {
             return true;
         }
 
@@ -75,10 +75,5 @@ class PeriodDuration
     {
         return $this->period->includedStart() == $other->period->includedStart()
             && $this->period->includedEnd() == $other->period->includedEnd();
-    }
-
-    private function numberOfDaysIsTheSameAs(DateInterval $here, DateInterval $there): bool
-    {
-        return $here->format('%a') === $there->format('%a');
     }
 }
