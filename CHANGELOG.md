@@ -2,6 +2,15 @@
 
 All notable changes to `period` will be documented in this file
 
+## 2.4.8 - 2026-12-16
+
+### Fixes
+
+- Compare hours, minutes and seconds when checking duration equality, so different durations below one day no longer compare as equal. Thanks to @samipuro in #161.
+- Preserve length and adjoining dates when renewing periods with excluded boundaries. Thanks to @mokshupadhyay in #160, merged through #178.
+
+**Full Changelog**: https://github.com/spatie/period/compare/2.4.7...2.4.8
+
 ## 2.4.7 - 2026-12-16
 
 - Fix `PeriodCollection::gaps()` throwing a `TypeError` on nonempty collection subclasses. It now returns the subclass, consistent with the other subclass-preserving collection methods. (#177)
