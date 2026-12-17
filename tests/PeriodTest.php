@@ -106,6 +106,33 @@ it('accepts carbon instances', function () {
     expect($a->equals(Period::make('2018-01-01', '2018-01-02')))->toBeTrue();
 });
 
+it('compares endpoints beyond the 32-bit timestamp range', function () {
+    $start = new DateTimeImmutable('2040-01-01');
+    $end = new DateTimeImmutable('2040-01-02');
+    $period = Period::make($start, $end);
+
+    expect($period->startsAt($start))->toBeTrue();
+    expect($period->endsAt($end))->toBeTrue();
+    expect($period->equals(Period::make($start, $end)))->toBeTrue();
+    expect($period->equals(Period::make($start, $start)))->toBeFalse();
+});
+
+it('compares directly constructed periods at second precision', function () {
+    $start = new DateTimeImmutable('2024-01-01 01:02:03.120000');
+    $end = new DateTimeImmutable('2024-01-01 01:02:04.340000');
+    $period = new Period($start, $end, Precision::SECOND(), Boundaries::EXCLUDE_NONE());
+    $other = new Period(
+        $start->modify('+1 microsecond'),
+        $end->modify('+1 microsecond'),
+        Precision::SECOND(),
+        Boundaries::EXCLUDE_NONE(),
+    );
+
+    expect($period->startsAt($other->start()))->toBeTrue();
+    expect($period->endsAt($other->end()))->toBeTrue();
+    expect($period->equals($other))->toBeTrue();
+});
+
 it('will preserve the time', function () {
     $period = Period::make('2018-01-01 01:02:03', '2018-01-02 04:05:06');
 
