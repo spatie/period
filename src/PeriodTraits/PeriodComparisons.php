@@ -30,7 +30,8 @@ trait PeriodComparisons
 
     public function startsAt(DateTimeInterface $date): bool
     {
-        return $this->includedStart()->format('U') === $this->precision->roundDate($date)->format('U');
+        return $this->includedStart()->format('U')
+            === $this->precision->roundDate($date)->format('U');
     }
 
     public function endsBefore(DateTimeInterface $date): bool
@@ -55,7 +56,8 @@ trait PeriodComparisons
 
     public function endsAt(DateTimeInterface $date): bool
     {
-        return $this->includedEnd()->format('U') === $this->precision->roundDate($date)->format('U');
+        return $this->includedEnd()->format('U')
+            === $this->precision->roundDate($date)->format('U');
     }
 
     public function overlapsWith(Period $period): bool
@@ -127,7 +129,14 @@ trait PeriodComparisons
     {
         $this->ensurePrecisionMatches($period);
 
-        return $period->includedStart()->format('U') === $this->includedStart()->format('U')
-            && $period->includedEnd()->format('U') === $this->includedEnd()->format('U');
+        if ($period->includedStart()->format('U') !== $this->includedStart()->format('U')) {
+            return false;
+        }
+
+        if ($period->includedEnd()->format('U') !== $this->includedEnd()->format('U')) {
+            return false;
+        }
+
+        return true;
     }
 }
