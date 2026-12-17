@@ -28,7 +28,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: calendar, dom, curl, libxml, mbstring, zip
+          extensions: :calendar, dom, curl, libxml, mbstring, zip
           coverage: none
 
       - name: Install dependencies
