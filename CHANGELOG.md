@@ -2,6 +2,17 @@
 
 All notable changes to `period` will be documented in this file
 
+## 2.4.9 - 2026-12-17
+
+### Fixes
+
+- Fix `startsAt()`, `endsAt()` and `equals()` throwing `DateRangeError` for endpoints outside the 32-bit Unix timestamp range on 32-bit PHP. Whole-second comparisons, timezone handling, precision rounding and included boundaries retain their existing behavior.
+- Keep the recent collection optimizations and disjoint-overlap early exit unchanged. Add regression coverage for past and future dates, fractional seconds, unequal endpoints and excluded boundaries across timezones.
+
+Thanks to @manch1915 for the fix in https://github.com/spatie/period/pull/179!
+
+**Full Changelog**: https://github.com/spatie/period/compare/2.4.8...2.4.9
+
 ## 2.4.8 - 2026-12-16
 
 ### Fixes
