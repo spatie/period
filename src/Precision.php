@@ -157,7 +157,11 @@ class Precision
         [$year, $month, $day, $hour, $minute, $second] = explode(' ', $date->format('Y m d H i s'));
 
         $month = (self::MONTH & $precision->mask) === self::MONTH ? $month : '12';
-        $day = (self::DAY & $precision->mask) === self::DAY ? $day : cal_days_in_month(CAL_GREGORIAN, $month, $year);
+        $day = match ($precision->mask) {
+            self::YEAR => '31',
+            self::MONTH => $date->format('t'),
+            default => $day,
+        };
         $hour = (self::HOUR & $precision->mask) === self::HOUR ? $hour : '23';
         $minute = (self::MINUTE & $precision->mask) === self::MINUTE ? $minute : '59';
         $second = (self::SECOND & $precision->mask) === self::SECOND ? $second : '59';

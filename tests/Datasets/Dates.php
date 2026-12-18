@@ -121,6 +121,18 @@ dataset('ceiling_dates', function () {
         Carbon::make('2018-01-15')->endOfYear(),
     ];
 
+    yield [
+        Period::make('2024-02-01', '2024-02-10', Precision::DAY()),
+        Precision::MONTH(),
+        Carbon::make('2024-02-10')->endOfMonth(),
+    ];
+
+    yield [
+        Period::make('2024-02-01', '2024-02-10', Precision::DAY()),
+        Precision::YEAR(),
+        Carbon::make('2024-02-10')->endOfYear(),
+    ];
+
     // Test defaults to same precision as period
     yield [
         Period::make('2018-01-01', '2018-01-15', Precision::MONTH()),
