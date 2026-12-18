@@ -182,7 +182,7 @@ Subtracts one or more periods from the main period. This is the inverse operatio
 
 ### `gap(Period $period): ?static`
 
-Gets the gap between two periods, or 0 if the periods overlap.
+Gets the gap between two periods, or `null` if the periods overlap or touch.
 
 ![](./docs/img/period-gap.png)
 
@@ -210,7 +210,7 @@ Next, the `Period` class also has some getters:
 - `includedStart(): DateTimeImmutable`
 - `end(): DateTimeImmutable`
 - `includedEnd(): DateTimeImmutable`
-- `ceilingEnd(Precision::SECOND): DateTimeImmutable`
+- `ceilingEnd(?Precision $precision = null): DateTimeImmutable`
 - `length(): int`
 - `duration(): PeriodDuration`
 - `precision(): Precision`
@@ -226,9 +226,9 @@ Overlaps all collection periods on each other.
 
 ![](./docs/img/collection-overlap-all.png)
 
-### `subtract(PeriodCollection|Period ...$others): PeriodCollection`
+### `subtract(PeriodCollection|Period $others): static`
 
-Subtracts a period or a collection of periods from a period collection.
+Subtracts a period or a collection of periods from a period collection. To subtract several periods at once, pass them as a `PeriodCollection`.
 
 ![](./docs/img/collection-subtract.png)
 
