@@ -2,6 +2,17 @@
 
 All notable changes to `period` will be documented in this file
 
+## 2.4.10 - 2026-12-18
+
+### Fixes
+
+- Fix `ceilingEnd()` at month and year precision throwing an error when PHP's calendar extension is not installed. Month lengths and leap years retain their existing behavior. Thanks to @MohannadElemary in #181.
+- Correct the README references for `Period::gap()`, `PeriodCollection::subtract()` and `Period::ceilingEnd()`. Thanks to @abdullahjdev in #180.
+
+The test matrix now runs without the calendar extension. Public signatures, timezone handling, boundary exclusions and precision rules are unchanged.
+
+**Full Changelog**: https://github.com/spatie/period/compare/2.4.9...2.4.10
+
 ## 2.4.9 - 2026-12-17
 
 ### Fixes
