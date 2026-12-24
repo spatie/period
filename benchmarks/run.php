@@ -110,6 +110,16 @@ foreach (['DAY', 'MINUTE'] as $unit) {
     });
 }
 
+bench('Period::ceilingEnd DAY export x500', 20, fn () => periods(500), function (array $periods) {
+    $dates = [];
+
+    foreach ($periods as $period) {
+        $dates[] = $period->ceilingEnd()->format('Y-m-d H:i:s');
+    }
+
+    return $dates;
+});
+
 bench('Period::length 12-month plans x500', 20, function () {
     $base = new DateTimeImmutable('2024-01-01 UTC');
     $plans = [];

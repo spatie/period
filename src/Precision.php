@@ -154,6 +154,10 @@ class Precision
 
     public function ceilDate(DateTimeInterface $date, Precision $precision): DateTimeImmutable
     {
+        if ($precision->mask === self::DAY && $this->isPlainUtcDate($date)) {
+            return $date->setTime(23, 59, 59);
+        }
+
         [$year, $month, $day, $hour, $minute, $second] = explode(' ', $date->format('Y m d H i s'));
 
         $month = (self::MONTH & $precision->mask) === self::MONTH ? $month : '12';
