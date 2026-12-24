@@ -107,7 +107,8 @@ class PeriodFactory
             throw InvalidDate::forFormat($date, $format);
         }
 
-        if (! str_contains($format, ' ')) {
+        // Without a time in the format, the current time would be used
+        if (date_parse_from_format($format, $date)['hour'] === false) {
             $dateTime = $dateTime->setTime(0, 0, 0);
         }
 
