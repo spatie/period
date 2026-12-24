@@ -23,9 +23,12 @@ class PeriodFactory
 
         $precision = Precision::fromString($startDate);
 
-        $start = self::resolveDate($startDate, $precision->dateFormat());
+        // The "|" resets the parts that are missing in the string, otherwise they would be taken from the current date
+        $format = $precision->dateFormat() . '|';
 
-        $end = self::resolveDate($endDate, $precision->dateFormat());
+        $start = self::resolveDate($startDate, $format);
+
+        $end = self::resolveDate($endDate, $format);
 
         return new $periodClass(
             start: $start,
