@@ -126,6 +126,12 @@ class Precision
             if ($isAligned) {
                 return $date;
             }
+
+            if (($this->mask === self::MINUTE || $this->mask === self::HOUR) && $this->isPlainUtcDate($date)) {
+                $minute = $this->mask === self::MINUTE ? (int) $date->format('i') : 0;
+
+                return $date->setTime((int) $date->format('H'), $minute);
+            }
         }
 
         [$year, $month, $day, $hour, $minute, $second] = explode(' ', $date->format('Y m d H i s'));

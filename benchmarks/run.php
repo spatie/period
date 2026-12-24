@@ -120,6 +120,26 @@ bench('Period::ceilingEnd DAY export x500', 20, fn () => periods(500), function 
     return $dates;
 });
 
+foreach (['HOUR', 'MINUTE'] as $unit) {
+    bench("Period::make UTC events {$unit} x500", 20, function () {
+        $base = new DateTimeImmutable('2024-01-01 09:12:34 UTC');
+        $events = [];
+
+        for ($index = 0; $index < 500; $index++) {
+            $start = $base->modify("+{$index} minutes");
+            $events[] = [$start, $start->modify('+90 minutes')];
+        }
+
+        return $events;
+    }, function (array $events) use ($unit) {
+        $precision = Precision::$unit();
+
+        foreach ($events as [$start, $end]) {
+            Period::make($start, $end, $precision);
+        }
+    });
+}
+
 bench('Period::length 12-month plans x500', 20, function () {
     $base = new DateTimeImmutable('2024-01-01 UTC');
     $plans = [];
