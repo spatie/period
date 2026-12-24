@@ -764,3 +764,19 @@ it('keeps distinct instants with identical local labels when deduplicating minut
     expect($last->asString())->toBe('[2024-01-01 09:00,2024-01-01 10:00)');
     expect(iterator_to_array($bookings->unique()))->toBe([$last, $local]);
 });
+
+it('visits sparse integer keys in ascending order after single and consecutive removals', function () {
+    $period = Period::make('2024-01-01', '2024-01-02');
+    $collection = new PeriodCollection($period, $period, $period, $period);
+    unset($collection[0], $collection[2], $collection[3]);
+    $collection[20] = $period;
+    $collection[5] = $period;
+    $collection['label'] = $period;
+    $collection[7] = $period;
+
+    expect(array_keys(iterator_to_array($collection)))->toBe([1, 5, 7, 20]);
+
+    $collection[] = $period;
+    expect($collection->valid())->toBeTrue();
+    expect($collection->key())->toBe(21);
+});

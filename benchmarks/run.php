@@ -256,6 +256,27 @@ foreach (['DAY', 'MINUTE'] as $unit) {
     bench("Unique {$unit} cached x500", 20, $import, fn (PeriodCollection $rows) => $rows->unique());
 }
 
+foreach ([10, 50] as $stride) {
+    $removed = intdiv(500, $stride);
+    bench("Sum lengths after removing {$removed}/500", 20, function () use ($stride) {
+        $rows = collection(500);
+
+        for ($index = 1; $index < 500; $index += $stride) {
+            unset($rows[$index]);
+        }
+
+        return $rows;
+    }, function (PeriodCollection $rows) {
+        $length = 0;
+
+        foreach ($rows as $period) {
+            $length += $period->length();
+        }
+
+        return $length;
+    });
+}
+
 foreach ([50, 200, 1000] as $count) {
     $iterations = max(1, intdiv(1000, $count));
 
