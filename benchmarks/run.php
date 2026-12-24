@@ -91,6 +91,22 @@ bench('Period::make date strings x1000', 20, function () {
     }
 });
 
+bench('Period::length 12-month plans x500', 20, function () {
+    $base = new DateTimeImmutable('2024-01-01 UTC');
+    $plans = [];
+
+    for ($index = 0; $index < 500; $index++) {
+        $start = $base->modify("+{$index} months");
+        $plans[] = Period::make($start, $start->modify('+12 months'), Precision::MONTH(), Boundaries::EXCLUDE_END());
+    }
+
+    return $plans;
+}, function (array $plans) {
+    foreach ($plans as $plan) {
+        $plan->length();
+    }
+});
+
 bench('Period::length MONTH 100y x100', 20, fn () => Period::make('1900-01-01', '1999-12-01', Precision::MONTH()), function (Period $period) {
     for ($iteration = 0; $iteration < 100; $iteration++) {
         $period->length();

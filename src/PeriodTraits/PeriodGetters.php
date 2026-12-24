@@ -5,6 +5,7 @@ namespace Spatie\Period\PeriodTraits;
 use DateTimeImmutable;
 use Spatie\Period\Boundaries;
 use Spatie\Period\Exceptions\CannotCeilLowerPrecision;
+use Spatie\Period\Period;
 use Spatie\Period\PeriodDuration;
 use Spatie\Period\Precision;
 
@@ -67,6 +68,23 @@ trait PeriodGetters
     public function length(): int
     {
         if ($this->precision->equals(Precision::MONTH(), Precision::YEAR())) {
+            // Month and year steps from the first of a month cannot overflow in UTC.
+            if (
+                static::class === Period::class
+                && self::isUtcMonthStart($this->includedStart)
+                && self::isUtcMonthStart($this->includedEnd)
+            ) {
+                $diff = $this->includedStart->diff($this->includedEnd);
+
+                if ($diff->invert) {
+                    return 0;
+                }
+
+                return $this->precision->intervalName() === 'm'
+                    ? $diff->y * 12 + $diff->m + 1
+                    : $diff->y + 1;
+            }
+
             return iterator_count($this);
         }
 
@@ -90,6 +108,13 @@ trait PeriodGetters
         }
 
         return $this->precision->diff($this->includedStart(), $this->includedEnd())->days + 1;
+    }
+
+    private static function isUtcMonthStart(DateTimeImmutable $date): bool
+    {
+        return $date::class === DateTimeImmutable::class
+            && $date->getTimezone()->getName() === 'UTC'
+            && $date->format('d H:i:s.u') === '01 00:00:00.000000';
     }
 
     public function duration(): PeriodDuration
