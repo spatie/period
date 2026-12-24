@@ -460,8 +460,20 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
         $uniquePeriods = [];
         foreach ($this->periods as $period) {
             $key = $period->asString();
-            if ($period->precision()->higherThan(Precision::DAY())) {
-                $key = implode(':', [$key, $period->start()->format('U'), $period->end()->format('U')]);
+
+            if (in_array($period->precision()->intervalName(), ['h', 'i', 's'], true)) {
+                $start = $period->start();
+                $end = $period->end();
+
+                if (
+                    PHP_INT_SIZE === 8
+                    && $start::class === DateTimeImmutable::class
+                    && $end::class === DateTimeImmutable::class
+                ) {
+                    $key .= ':' . $start->getTimestamp() . ':' . $end->getTimestamp();
+                } else {
+                    $key .= ':' . $start->format('U') . ':' . $end->format('U');
+                }
             }
 
             $uniquePeriods[$key] = $period;

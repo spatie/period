@@ -748,3 +748,19 @@ it('preserves custom subtraction even for disjoint bookings', function () {
 
     expect((new PeriodCollection($booking))->subtract(Period::make('2024-01-03', '2024-01-04')))->toHaveCount(0);
 });
+
+it('keeps distinct instants with identical local labels when deduplicating minutes', function () {
+    $make = fn (string $zone) => Period::make(
+        new DateTimeImmutable("2024-01-01 09:00 {$zone}"),
+        new DateTimeImmutable("2024-01-01 10:00 {$zone}"),
+        Precision::MINUTE(),
+        Boundaries::EXCLUDE_END(),
+    );
+    $local = $make('Europe/Paris');
+    $last = $make('UTC');
+    $bookings = new PeriodCollection($make('UTC'), $local, $last);
+
+    expect(iterator_to_array($bookings->unique()))->toBe([$last, $local]);
+    expect($last->asString())->toBe('[2024-01-01 09:00,2024-01-01 10:00)');
+    expect(iterator_to_array($bookings->unique()))->toBe([$last, $local]);
+});

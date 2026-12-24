@@ -51,7 +51,7 @@ function collection(int $count, int $seed = 42): PeriodCollection
     return new PeriodCollection(...periods($count, $seed));
 }
 
-function bench(string $name, int $iterations, Closure $setup, Closure $run): void
+function bench(string $name, int $iterations, Closure $setup, Closure $run, bool $fresh = false): void
 {
     $input = $setup();
     $run($input);
@@ -59,6 +59,10 @@ function bench(string $name, int $iterations, Closure $setup, Closure $run): voi
     $times = [];
 
     for ($repetition = 0; $repetition < 5; $repetition++) {
+        if ($fresh) {
+            $input = $setup();
+        }
+
         $start = hrtime(true);
 
         for ($iteration = 0; $iteration < $iterations; $iteration++) {
@@ -231,6 +235,25 @@ foreach ([5, 100, 300] as $covered) {
 
         return [new PeriodCollection(...$slots), $block];
     }, fn (array $input) => $input[0]->subtract($input[1]));
+}
+
+foreach (['DAY', 'MINUTE'] as $unit) {
+    $import = function () use ($unit) {
+        $base = new DateTimeImmutable('2024-01-01 09:00 UTC');
+        $rows = [];
+
+        for ($index = 0; $index < 500; $index++) {
+            $offset = $index % 400;
+            $start = $base->modify("+{$offset} days");
+            $rows[] = Period::make($start, $start->modify('+1 day'), Precision::$unit());
+        }
+
+        return new PeriodCollection(...$rows);
+    };
+
+    // Refresh inputs outside the timer to measure the first call without cached strings.
+    bench("Unique {$unit} first call x500", 1, $import, fn (PeriodCollection $rows) => $rows->unique(), fresh: true);
+    bench("Unique {$unit} cached x500", 20, $import, fn (PeriodCollection $rows) => $rows->unique());
 }
 
 foreach ([50, 200, 1000] as $count) {

@@ -145,26 +145,11 @@ trait PeriodGetters
 
     private function resolveString(): string
     {
-        $string = '';
+        $format = $this->precision->dateFormat();
 
-        if ($this->isStartIncluded()) {
-            $string .= '[';
-        } else {
-            $string .= '(';
-        }
-
-        $string .= $this->start()->format($this->precision->dateFormat());
-
-        $string .= ',';
-
-        $string .= $this->end()->format($this->precision->dateFormat());
-
-        if ($this->isEndIncluded()) {
-            $string .= ']';
-        } else {
-            $string .= ')';
-        }
-
-        return $string;
+        return ($this->isStartIncluded() ? '[' : '(')
+            . $this->start()->format($format) . ','
+            . $this->end()->format($format)
+            . ($this->isEndIncluded() ? ']' : ')');
     }
 }
