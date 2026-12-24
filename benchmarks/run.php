@@ -103,6 +103,21 @@ bench('Period::length YEAR 1000y x100', 20, fn () => Period::make('1000-01-01', 
     }
 });
 
+bench('Period::equals 25% changed x500', 20, function () {
+    $pairs = [];
+
+    foreach (periods(500) as $index => $period) {
+        $end = $index % 4 === 0 ? $period->end()->modify('+1 day') : $period->end();
+        $pairs[] = [$period, Period::make($period->start(), $end)];
+    }
+
+    return $pairs;
+}, function (array $pairs) {
+    foreach ($pairs as [$before, $after]) {
+        $before->equals($after);
+    }
+});
+
 bench('Period::touchesWith pairs n=200', 20, fn () => periods(200), function (array $periods) {
     foreach ($periods as $period) {
         $period->touchesWith($periods[0]);

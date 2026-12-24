@@ -265,3 +265,15 @@ it('parses date-only strings at UTC midnight and keeps the original error format
         date_default_timezone_set($timezone);
     }
 });
+
+it('compares seconds on either side of the Unix epoch without rounding fractions', function () {
+    $instant = function (string $time) {
+        $date = new DateTimeImmutable($time . ' UTC');
+
+        return new Period($date, $date, Precision::SECOND(), Boundaries::EXCLUDE_NONE());
+    };
+    $before = $instant('1969-12-31 23:59:59.999999');
+
+    expect($before->equals($instant('1969-12-31 23:59:59.000000')))->toBeTrue();
+    expect($before->equals($instant('1970-01-01 00:00:00.000000')))->toBeFalse();
+});
