@@ -42,3 +42,28 @@ it('resets omitted fields when made from a string and preserves boundaries', fun
     'exclude end' => ['[', ')'],
     'exclude both' => ['(', ')'],
 ]);
+
+it('keeps the time of a date in a custom format', function (string $format, string $start, string $end) {
+    $period = Period::make($start, $end, Precision::MINUTE(), format: $format);
+
+    expect($period->start()->format('H:i:s.u'))->toEqual('10:30:00.000000');
+    expect($period->end()->format('H:i:s.u'))->toEqual('12:00:00.000000');
+    expect($period->length())->toEqual(91);
+})->with([
+    'date and time' => ['Y-m-d H:i:s', '2021-01-01 10:30:00', '2021-01-01 12:00:00'],
+    'ISO 8601' => ['Y-m-d\TH:i:s', '2021-01-01T10:30:00', '2021-01-01T12:00:00'],
+    'ISO 8601 with offset' => [DATE_ATOM, '2021-01-01T10:30:00+02:00', '2021-01-01T12:00:00+02:00'],
+    'without separators' => ['YmdHis', '20210101103000', '20210101120000'],
+    'timestamp' => ['U', '1609497000', '1609502400'],
+    'only a time' => ['H:i', '10:30', '12:00'],
+]);
+
+it('starts at midnight when a custom format has no time', function (string $format, string $date) {
+    $period = Period::make($date, $date, Precision::SECOND(), format: $format);
+
+    expect($period->start()->format('Y-m-d H:i:s.u'))->toEqual('2021-01-02 00:00:00.000000');
+    expect($period->end()->format('Y-m-d H:i:s.u'))->toEqual('2021-01-02 00:00:00.000000');
+})->with([
+    'without spaces' => ['d/m/Y', '02/01/2021'],
+    'with spaces' => ['d M Y', '02 Jan 2021'],
+]);
