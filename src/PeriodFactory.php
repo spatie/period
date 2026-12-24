@@ -48,8 +48,17 @@ class PeriodFactory
     ): Period {
         $boundaries ??= Boundaries::EXCLUDE_NONE();
         $precision ??= Precision::DAY();
-        $start = $precision->roundDate(self::resolveDate($start, $format));
-        $end = $precision->roundDate(self::resolveDate($end, $format));
+        if (
+            $format === null && is_string($start) && is_string($end)
+            && ! str_contains($start, ' ') && ! str_contains($end, ' ')
+            && $precision->intervalName() === 'd' && date_default_timezone_get() === 'UTC'
+        ) {
+            $start = self::parseUtcDay($start);
+            $end = self::parseUtcDay($end);
+        } else {
+            $start = $precision->roundDate(self::resolveDate($start, $format));
+            $end = $precision->roundDate(self::resolveDate($end, $format));
+        }
 
         /** @var \Spatie\Period\Period $period */
         $period = new $periodClass(
@@ -81,6 +90,18 @@ class PeriodFactory
         );
 
         return $period;
+    }
+
+    private static function parseUtcDay(string $date): DateTimeImmutable
+    {
+        // Reset the clock during parsing so the date is already rounded to midnight.
+        $result = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+
+        if ($result === false) {
+            throw InvalidDate::forFormat($date, 'Y-m-d');
+        }
+
+        return $result;
     }
 
     protected static function resolveDate(

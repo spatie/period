@@ -2,6 +2,7 @@
 
 namespace Spatie\Period\PeriodTraits;
 
+use DateTimeImmutable;
 use Spatie\Period\Period;
 use Spatie\Period\PeriodCollection;
 use Spatie\Period\PeriodFactory;
@@ -168,6 +169,27 @@ trait PeriodOperations
         return $collection;
     }
 
+    private function hasReversibleSteps(Period $period, string $timezone): bool
+    {
+        $start = $period->includedStart();
+        $end = $period->includedEnd();
+        $precision = $period->precision();
+
+        // UTC midnights survive a one-day step in either direction without rounding.
+        if (
+            $timezone === 'UTC' && $period::class === Period::class
+            && $precision->intervalName() === 'd'
+            && $start::class === DateTimeImmutable::class && $end::class === DateTimeImmutable::class
+            && $start->format('H:i:s.u') === '00:00:00.000000'
+            && $end->format('H:i:s.u') === '00:00:00.000000'
+        ) {
+            return true;
+        }
+
+        return $start == $precision->increment($precision->decrement($start))
+            && $end == $precision->decrement($precision->increment($end));
+    }
+
     protected function subtractAll(Period ...$others): PeriodCollection
     {
         $timezone = $this->includedStart()->getTimezone()->getName();
@@ -177,8 +199,7 @@ trait PeriodOperations
                 $this->includedStart() > $this->includedEnd()
                 || $period->includedStart()->getTimezone()->getName() !== $timezone
                 || $period->includedEnd()->getTimezone()->getName() !== $timezone
-                || $period->includedStart() != $period->precision()->increment($period->precision()->decrement($period->includedStart()))
-                || $period->includedEnd() != $period->precision()->decrement($period->precision()->increment($period->includedEnd()))
+                || ! $this->hasReversibleSteps($period, $timezone)
             ) {
                 // Preserve existing fragments and calendar arithmetic outside the sweep's assumptions.
                 $subtractions = array_map(fn (Period $other) => $this->subtract($other), $others);

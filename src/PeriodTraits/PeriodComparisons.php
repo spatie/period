@@ -2,6 +2,7 @@
 
 namespace Spatie\Period\PeriodTraits;
 
+use DateTimeImmutable;
 use DateTimeInterface;
 use Spatie\Period\Period;
 
@@ -129,14 +130,17 @@ trait PeriodComparisons
     {
         $this->ensurePrecisionMatches($period);
 
-        if ($period->includedStart()->format('U') !== $this->includedStart()->format('U')) {
-            return false;
+        return self::sameSecond($period->includedStart(), $this->includedStart())
+            && self::sameSecond($period->includedEnd(), $this->includedEnd());
+    }
+
+    private static function sameSecond(DateTimeImmutable $left, DateTimeImmutable $right): bool
+    {
+        if (PHP_INT_SIZE === 8 && $left::class === DateTimeImmutable::class && $right::class === DateTimeImmutable::class) {
+            return $left->getTimestamp() === $right->getTimestamp();
         }
 
-        if ($period->includedEnd()->format('U') !== $this->includedEnd()->format('U')) {
-            return false;
-        }
-
-        return true;
+        // Formatted seconds also work outside the 32-bit timestamp range.
+        return $left->format('U') === $right->format('U');
     }
 }

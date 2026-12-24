@@ -685,3 +685,98 @@ it('has no boundaries, gaps or union when empty', function () {
     expect($collection->gaps())->toHaveCount(0);
     expect($collection->union())->toHaveCount(0);
 });
+
+it('merges adjacent UTC bookings and keeps leap day free regardless of input order', function (bool $reverse) {
+    $booking = fn (string $start, string $end) => Period::make(
+        new DateTimeImmutable("{$start} UTC"),
+        new DateTimeImmutable("{$end} UTC"),
+        Precision::DAY(),
+        Boundaries::EXCLUDE_END(),
+    );
+    $periods = [
+        $booking('2024-02-24', '2024-02-27'),
+        $booking('2024-02-25', '2024-02-26'),
+        $booking('2024-02-27', '2024-02-29'),
+        $booking('2024-03-01', '2024-03-03'),
+    ];
+    $bookings = new PeriodCollection(...($reverse ? array_reverse($periods) : $periods));
+    $strings = fn (PeriodCollection $result) => array_map(
+        fn (Period $period) => $period->asString(),
+        iterator_to_array($result),
+    );
+
+    expect($strings($bookings->union()))->toBe(['[2024-02-24,2024-02-28]', '[2024-03-01,2024-03-02]']);
+    expect($strings($bookings->gaps()))->toBe(['[2024-02-29,2024-02-29]']);
+    expect($strings($booking('2024-02-23', '2024-03-04')->subtract(...$bookings)))->toBe([
+        '[2024-02-23,2024-02-24)',
+        '[2024-02-29,2024-03-01)',
+        '[2024-03-03,2024-03-04)',
+    ]);
+})->with([false, true]);
+
+it('keeps disjoint bookings and splits or removes covered bookings for one block', function () {
+    $first = Period::make('2024-01-01', '2024-01-02');
+    $bookings = new PeriodCollection(
+        $first,
+        Period::make('2024-01-03', '2024-01-09'),
+        Period::make('2024-01-05', '2024-01-06'),
+    );
+    $block = Period::make('2024-01-05', '2024-01-07');
+
+    foreach ([$block, new PeriodCollection($block)] as $other) {
+        $remaining = $bookings->subtract($other);
+
+        expect($remaining)->toHaveCount(3);
+        expect($remaining[0])->toBe($first);
+        expect($remaining[1]->asString())->toBe('[2024-01-03,2024-01-04]');
+        expect($remaining[2]->asString())->toBe('[2024-01-08,2024-01-09]');
+    }
+});
+
+it('preserves custom subtraction even for disjoint bookings', function () {
+    $booking = new class (
+        new DateTimeImmutable('2024-01-01'),
+        new DateTimeImmutable('2024-01-02'),
+        Precision::DAY(),
+        Boundaries::EXCLUDE_NONE(),
+    ) extends Period {
+        public function subtract(Period ...$others): PeriodCollection
+        {
+            return new PeriodCollection();
+        }
+    };
+
+    expect((new PeriodCollection($booking))->subtract(Period::make('2024-01-03', '2024-01-04')))->toHaveCount(0);
+});
+
+it('keeps distinct instants with identical local labels when deduplicating minutes', function () {
+    $make = fn (string $zone) => Period::make(
+        new DateTimeImmutable("2024-01-01 09:00 {$zone}"),
+        new DateTimeImmutable("2024-01-01 10:00 {$zone}"),
+        Precision::MINUTE(),
+        Boundaries::EXCLUDE_END(),
+    );
+    $local = $make('Europe/Paris');
+    $last = $make('UTC');
+    $bookings = new PeriodCollection($make('UTC'), $local, $last);
+
+    expect(iterator_to_array($bookings->unique()))->toBe([$last, $local]);
+    expect($last->asString())->toBe('[2024-01-01 09:00,2024-01-01 10:00)');
+    expect(iterator_to_array($bookings->unique()))->toBe([$last, $local]);
+});
+
+it('visits sparse integer keys in ascending order after single and consecutive removals', function () {
+    $period = Period::make('2024-01-01', '2024-01-02');
+    $collection = new PeriodCollection($period, $period, $period, $period);
+    unset($collection[0], $collection[2], $collection[3]);
+    $collection[20] = $period;
+    $collection[5] = $period;
+    $collection['label'] = $period;
+    $collection[7] = $period;
+
+    expect(array_keys(iterator_to_array($collection)))->toBe([1, 5, 7, 20]);
+
+    $collection[] = $period;
+    expect($collection->valid())->toBeTrue();
+    expect($collection->key())->toBe(21);
+});

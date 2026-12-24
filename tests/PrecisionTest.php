@@ -195,3 +195,27 @@ it('rounds UTC dates without retaining fractional seconds', function (Precision 
     [Precision::MINUTE(), '10:15:00.000001', '10:15:00'],
     [Precision::MINUTE(), '10:15:59.000000', '10:15:00'],
 ]);
+
+it('exports the last included UTC day at the final whole second', function () {
+    $period = new Period(
+        new DateTimeImmutable('2024-02-28 09:00 UTC'),
+        new DateTimeImmutable('2024-03-01 00:00:00.123456 UTC'),
+        Precision::MINUTE(),
+        Boundaries::EXCLUDE_END(),
+    );
+
+    expect($period->ceilingEnd(Precision::DAY())->format('Y-m-d H:i:s.u e'))
+        ->toBe('2024-02-29 23:59:59.000000 UTC');
+});
+
+it('rounds fractional UTC times without changing the source date', function (Precision $precision, string $expected) {
+    $source = new DateTimeImmutable('2024-02-29 23:58:59.999999 UTC');
+    $rounded = $precision->roundDate($source);
+
+    expect($rounded->format('Y-m-d H:i:s.u e'))->toBe("2024-02-29 {$expected}.000000 UTC");
+    expect($source->format('H:i:s.u'))->toBe('23:58:59.999999');
+    expect($precision->roundDate($rounded))->toBe($rounded);
+})->with([
+    [Precision::HOUR(), '23:00:00'],
+    [Precision::MINUTE(), '23:58:00'],
+]);

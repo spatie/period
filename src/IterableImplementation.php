@@ -52,16 +52,26 @@ trait IterableImplementation
             return false;
         }
 
-        $remainingKeys = array_filter(
-            array_keys($this->periods),
-            fn ($key) => is_int($key) && $key > $this->position,
-        );
+        if ($this->position < PHP_INT_MAX && array_key_exists($this->position + 1, $this->periods)) {
+            $this->position++;
 
-        if (! $remainingKeys) {
+            return true;
+        }
+
+        // Keys can be inserted out of order. Find the smallest remaining integer key.
+        $next = null;
+
+        foreach ($this->periods as $key => $_) {
+            if (is_int($key) && $key > $this->position && ($next === null || $key < $next)) {
+                $next = $key;
+            }
+        }
+
+        if ($next === null) {
             return false;
         }
 
-        $this->position = min($remainingKeys);
+        $this->position = $next;
 
         return true;
     }

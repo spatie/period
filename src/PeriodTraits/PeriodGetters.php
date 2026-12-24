@@ -5,6 +5,7 @@ namespace Spatie\Period\PeriodTraits;
 use DateTimeImmutable;
 use Spatie\Period\Boundaries;
 use Spatie\Period\Exceptions\CannotCeilLowerPrecision;
+use Spatie\Period\Period;
 use Spatie\Period\PeriodDuration;
 use Spatie\Period\Precision;
 
@@ -66,7 +67,26 @@ trait PeriodGetters
 
     public function length(): int
     {
-        if ($this->precision->equals(Precision::MONTH(), Precision::YEAR())) {
+        $unit = $this->precision->intervalName();
+
+        if ($unit === 'm' || $unit === 'y') {
+            // Month and year steps from the first of a month cannot overflow in UTC.
+            if (
+                static::class === Period::class
+                && self::isUtcMonthStart($this->includedStart)
+                && self::isUtcMonthStart($this->includedEnd)
+            ) {
+                $diff = $this->includedStart->diff($this->includedEnd);
+
+                if ($diff->invert) {
+                    return 0;
+                }
+
+                return $unit === 'm'
+                    ? $diff->y * 12 + $diff->m + 1
+                    : $diff->y + 1;
+            }
+
             return iterator_count($this);
         }
 
@@ -76,7 +96,7 @@ trait PeriodGetters
             }
         }
 
-        $secondsPerUnit = match ($this->precision->intervalName()) {
+        $secondsPerUnit = match ($unit) {
             'h' => 3600,
             'i' => 60,
             's' => 1,
@@ -90,6 +110,13 @@ trait PeriodGetters
         }
 
         return $this->precision->diff($this->includedStart(), $this->includedEnd())->days + 1;
+    }
+
+    private static function isUtcMonthStart(DateTimeImmutable $date): bool
+    {
+        return $date::class === DateTimeImmutable::class
+            && $date->getTimezone()->getName() === 'UTC'
+            && $date->format('d H:i:s.u') === '01 00:00:00.000000';
     }
 
     public function duration(): PeriodDuration
@@ -118,26 +145,11 @@ trait PeriodGetters
 
     private function resolveString(): string
     {
-        $string = '';
+        $format = $this->precision->dateFormat();
 
-        if ($this->isStartIncluded()) {
-            $string .= '[';
-        } else {
-            $string .= '(';
-        }
-
-        $string .= $this->start()->format($this->precision->dateFormat());
-
-        $string .= ',';
-
-        $string .= $this->end()->format($this->precision->dateFormat());
-
-        if ($this->isEndIncluded()) {
-            $string .= ']';
-        } else {
-            $string .= ')';
-        }
-
-        return $string;
+        return ($this->isStartIncluded() ? '[' : '(')
+            . $this->start()->format($format) . ','
+            . $this->end()->format($format)
+            . ($this->isEndIncluded() ? ']' : ')');
     }
 }

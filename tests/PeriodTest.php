@@ -249,3 +249,63 @@ it('counts whole elapsed units across a skipped hour including both endpoints', 
     [Precision::MINUTE(), 120],
     [Precision::SECOND(), 7200],
 ]);
+
+it('parses date-only strings at UTC midnight and keeps the original error format', function () {
+    $timezone = date_default_timezone_get();
+    date_default_timezone_set('UTC');
+
+    try {
+        $period = Period::make('2024-02-29', '2024-03-01', boundaries: Boundaries::EXCLUDE_END());
+
+        expect($period->start()->format('Y-m-d H:i:s.u e'))->toBe('2024-02-29 00:00:00.000000 UTC');
+        expect($period->includedEnd())->toEqual($period->start());
+        expect(fn () => Period::make('2024-02-29', 'invalid'))
+            ->toThrow(InvalidDate::class, 'Could not construct a date from `invalid` with format `Y-m-d`');
+    } finally {
+        date_default_timezone_set($timezone);
+    }
+});
+
+it('compares seconds on either side of the Unix epoch without rounding fractions', function () {
+    $instant = function (string $time) {
+        $date = new DateTimeImmutable($time . ' UTC');
+
+        return new Period($date, $date, Precision::SECOND(), Boundaries::EXCLUDE_NONE());
+    };
+    $before = $instant('1969-12-31 23:59:59.999999');
+
+    expect($before->equals($instant('1969-12-31 23:59:59.000000')))->toBeTrue();
+    expect($before->equals($instant('1970-01-01 00:00:00.000000')))->toBeFalse();
+});
+
+it('counts calendar steps like the iterator across leap years and month overflow', function (Precision $precision, string $start, string $end) {
+    $period = new Period(
+        new DateTimeImmutable($start . ' UTC'),
+        new DateTimeImmutable($end . ' UTC'),
+        $precision,
+        Boundaries::EXCLUDE_NONE(),
+    );
+
+    expect($period->length())->toBe(iterator_count($period));
+})->with([
+    [Precision::MONTH(), '2023-12-01', '2025-02-01'],
+    [Precision::YEAR(), '2020-03-01', '2024-02-01'],
+    [Precision::MONTH(), '2024-01-31', '2024-04-30'],
+    [Precision::YEAR(), '2020-02-29', '2024-02-29'],
+]);
+
+it('counts whole units of a half-open shift across midnight', function (Precision $precision, int $length) {
+    $period = Period::make(
+        new DateTimeImmutable('2024-02-29 22:00 UTC'),
+        new DateTimeImmutable('2024-03-01 06:00 UTC'),
+        $precision,
+        Boundaries::EXCLUDE_END(),
+    );
+
+    expect($period->length())->toBe($length);
+})->with([
+    [Precision::DAY(), 1],
+    [Precision::HOUR(), 8],
+    [Precision::MINUTE(), 480],
+    [Precision::SECOND(), 28800],
+]);
