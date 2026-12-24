@@ -42,13 +42,15 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
         return $overlap;
     }
 
-    private function hasOrderedUtcMinutes(): bool
+    private function hasOrderedUtcPeriods(bool $allowDays = false): bool
     {
         if (static::class !== self::class) {
             return false;
         }
 
-        $minute = Precision::MINUTE();
+        $precision = Precision::MINUTE();
+        $format = 's.u';
+        $aligned = '00.000000';
         $previous = null;
 
         foreach ($this->periods as $period) {
@@ -56,7 +58,13 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
                 return false;
             }
 
-            if (! $period->precision()->equals($minute)) {
+            if ($previous === null && $allowDays && $period->precision()->equals(Precision::DAY())) {
+                $precision = $period->precision();
+                $format = 'H:i:s.u';
+                $aligned = '00:00:00.000000';
+            }
+
+            if (! $period->precision()->equals($precision)) {
                 return false;
             }
 
@@ -82,7 +90,7 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
                     return false;
                 }
 
-                if ($date->format('s.u') !== '00.000000') {
+                if ($date->format($format) !== $aligned) {
                     return false;
                 }
             }
@@ -125,7 +133,7 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
     public function gaps(): static
     {
         if (count($this->periods) > 1) {
-            if ($this->hasOrderedUtcMinutes()) {
+            if ($this->hasOrderedUtcPeriods(allowDays: true)) {
                 return $this->mergeInOrder(gaps: true);
             }
         }
@@ -143,8 +151,8 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
     private function mergeInOrder(bool $gaps): static
     {
         $result = new static();
-        $minute = Precision::MINUTE();
-        $step = $minute->interval();
+        $precision = $this->periods[array_key_first($this->periods)]->precision();
+        $step = $precision->interval();
         $start = null;
         $end = null;
 
@@ -171,7 +179,7 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
                         $fragmentEnd = $next->sub($step);
                     }
 
-                    $result[] = Period::make($fragmentStart, $fragmentEnd, $minute);
+                    $result[] = Period::make($fragmentStart, $fragmentEnd, $precision);
                     $start = $next;
                 }
             }
@@ -183,7 +191,7 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
             return $result;
         }
 
-        $result[] = Period::make($start, $end, $minute);
+        $result[] = Period::make($start, $end, $precision);
 
         return $result;
     }
@@ -263,8 +271,8 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
         }
 
         if ($others->count() > 1) {
-            if ($others->hasOrderedUtcMinutes()) {
-                if ($this->hasOrderedUtcMinutes()) {
+            if ($others->hasOrderedUtcPeriods()) {
+                if ($this->hasOrderedUtcPeriods()) {
                     return $this->subtractOrderedMinutes(array_values($others->periods));
                 }
             }
@@ -464,7 +472,7 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
     public function union(): PeriodCollection
     {
         if (count($this->periods) > 1) {
-            if ($this->hasOrderedUtcMinutes()) {
+            if ($this->hasOrderedUtcPeriods(allowDays: true)) {
                 return $this->mergeInOrder(gaps: false);
             }
         }

@@ -685,3 +685,31 @@ it('has no boundaries, gaps or union when empty', function () {
     expect($collection->gaps())->toHaveCount(0);
     expect($collection->union())->toHaveCount(0);
 });
+
+it('merges adjacent UTC bookings and keeps leap day free regardless of input order', function (bool $reverse) {
+    $booking = fn (string $start, string $end) => Period::make(
+        new DateTimeImmutable("{$start} UTC"),
+        new DateTimeImmutable("{$end} UTC"),
+        Precision::DAY(),
+        Boundaries::EXCLUDE_END(),
+    );
+    $periods = [
+        $booking('2024-02-24', '2024-02-27'),
+        $booking('2024-02-25', '2024-02-26'),
+        $booking('2024-02-27', '2024-02-29'),
+        $booking('2024-03-01', '2024-03-03'),
+    ];
+    $bookings = new PeriodCollection(...($reverse ? array_reverse($periods) : $periods));
+    $strings = fn (PeriodCollection $result) => array_map(
+        fn (Period $period) => $period->asString(),
+        iterator_to_array($result),
+    );
+
+    expect($strings($bookings->union()))->toBe(['[2024-02-24,2024-02-28]', '[2024-03-01,2024-03-02]']);
+    expect($strings($bookings->gaps()))->toBe(['[2024-02-29,2024-02-29]']);
+    expect($strings($booking('2024-02-23', '2024-03-04')->subtract(...$bookings)))->toBe([
+        '[2024-02-23,2024-02-24)',
+        '[2024-02-29,2024-03-01)',
+        '[2024-03-03,2024-03-04)',
+    ]);
+})->with([false, true]);

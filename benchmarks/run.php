@@ -1,5 +1,6 @@
 <?php
 
+use Spatie\Period\Boundaries;
 use Spatie\Period\Period;
 use Spatie\Period\PeriodCollection;
 use Spatie\Period\Precision;
@@ -105,6 +106,26 @@ bench('Period::touchesWith pairs n=200', 20, fn () => periods(200), function (ar
 bench('Period::subtract(...n) n=200', 5, fn () => [Period::make('2000-01-01', '2010-12-31'), periods(200)], function (array $input) {
     $input[0]->subtract(...$input[1]);
 });
+
+// A year of hotel bookings, with check-out days available to the next guest.
+mt_srand(7);
+$base = new DateTimeImmutable('2025-01-01 UTC');
+$year = Period::make($base, $base->modify('+364 days'));
+$bookings = [];
+
+for ($index = 0; $index < 80; $index++) {
+    $offset = $index * 4 + mt_rand(0, 3);
+    $arrival = $base->modify("+{$offset} days");
+    $departure = $arrival->modify('+' . mt_rand(1, 6) . ' days');
+    $bookings[] = Period::make($arrival, $departure, boundaries: Boundaries::EXCLUDE_END());
+}
+
+$ordered = new PeriodCollection(...$bookings);
+bench('UTC bookings union', 20, fn () => $ordered, fn (PeriodCollection $periods) => $periods->union());
+bench('UTC bookings gaps', 20, fn () => $ordered, fn (PeriodCollection $periods) => $periods->gaps());
+
+shuffle($bookings);
+bench('UTC bookings subtract (shuffled)', 20, fn () => $bookings, fn (array $periods) => $year->subtract(...$periods));
 
 foreach ([50, 200, 1000] as $count) {
     $iterations = max(1, intdiv(1000, $count));
