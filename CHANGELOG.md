@@ -2,6 +2,15 @@
 
 All notable changes to `period` will be documented in this file
 
+## 2.4.11 - 2026-12-24
+
+- Fix `Period::fromString()` inheriting the current day or month when parsing month and year periods. Omitted fields now start at the beginning of the month or year, avoiding overflow into the next month.
+- Add regression coverage for leap years, excluded boundaries and all supported precisions.
+
+Thanks to @tathankochi for the fix in #182!
+
+**Full Changelog**: https://github.com/spatie/period/compare/2.4.10...2.4.11
+
 ## 2.4.10 - 2026-12-18
 
 ### Fixes
