@@ -281,7 +281,22 @@ class PeriodCollection implements ArrayAccess, Iterator, Countable
         $collection = new static();
         $otherPeriods = array_values($others->periods);
 
+        $single = count($otherPeriods) === 1 ? $otherPeriods[0] : null;
+
         foreach ($this->periods as $period) {
+            // Only partial overlaps need a new collection of fragments.
+            if ($single !== null && $single::class === Period::class && $period::class === Period::class) {
+                if (! $period->overlapsWith($single)) {
+                    $collection[] = $period;
+
+                    continue;
+                }
+
+                if ($single->contains($period)) {
+                    continue;
+                }
+            }
+
             foreach ($period->subtract(...$otherPeriods)->periods as $remaining) {
                 $collection[] = $remaining;
             }

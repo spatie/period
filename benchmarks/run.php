@@ -217,6 +217,22 @@ bench('UTC bookings gaps', 20, fn () => $ordered, fn (PeriodCollection $periods)
 shuffle($bookings);
 bench('UTC bookings subtract (shuffled)', 20, fn () => $bookings, fn (array $periods) => $year->subtract(...$periods));
 
+foreach ([5, 100, 300] as $covered) {
+    bench("Subtract one block covering {$covered}/500", 20, function () use ($covered) {
+        $base = new DateTimeImmutable('2024-01-01 09:00 UTC');
+        $slots = [];
+
+        for ($index = 0; $index < 500; $index++) {
+            $start = $base->modify('+' . ($index * 30) . ' minutes');
+            $slots[] = Period::make($start, $start->modify('+30 minutes'), Precision::MINUTE(), Boundaries::EXCLUDE_END());
+        }
+
+        $block = Period::make($slots[150]->start(), $slots[149 + $covered]->includedEnd(), Precision::MINUTE());
+
+        return [new PeriodCollection(...$slots), $block];
+    }, fn (array $input) => $input[0]->subtract($input[1]));
+}
+
 foreach ([50, 200, 1000] as $count) {
     $iterations = max(1, intdiv(1000, $count));
 

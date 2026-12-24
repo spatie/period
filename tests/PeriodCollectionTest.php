@@ -713,3 +713,38 @@ it('merges adjacent UTC bookings and keeps leap day free regardless of input ord
         '[2024-03-03,2024-03-04)',
     ]);
 })->with([false, true]);
+
+it('keeps disjoint bookings and splits or removes covered bookings for one block', function () {
+    $first = Period::make('2024-01-01', '2024-01-02');
+    $bookings = new PeriodCollection(
+        $first,
+        Period::make('2024-01-03', '2024-01-09'),
+        Period::make('2024-01-05', '2024-01-06'),
+    );
+    $block = Period::make('2024-01-05', '2024-01-07');
+
+    foreach ([$block, new PeriodCollection($block)] as $other) {
+        $remaining = $bookings->subtract($other);
+
+        expect($remaining)->toHaveCount(3);
+        expect($remaining[0])->toBe($first);
+        expect($remaining[1]->asString())->toBe('[2024-01-03,2024-01-04]');
+        expect($remaining[2]->asString())->toBe('[2024-01-08,2024-01-09]');
+    }
+});
+
+it('preserves custom subtraction even for disjoint bookings', function () {
+    $booking = new class (
+        new DateTimeImmutable('2024-01-01'),
+        new DateTimeImmutable('2024-01-02'),
+        Precision::DAY(),
+        Boundaries::EXCLUDE_NONE(),
+    ) extends Period {
+        public function subtract(Period ...$others): PeriodCollection
+        {
+            return new PeriodCollection();
+        }
+    };
+
+    expect((new PeriodCollection($booking))->subtract(Period::make('2024-01-03', '2024-01-04')))->toHaveCount(0);
+});
