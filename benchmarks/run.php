@@ -75,9 +75,19 @@ function bench(string $name, int $iterations, Closure $setup, Closure $run): voi
 
 printf("%-40s %12s %12s\n", 'scenario', 'min (ms)', 'median (ms)');
 
-bench('Period::make x1000', 20, fn () => null, function () {
+bench('Period::make date strings x1000', 20, function () {
+    $base = new DateTimeImmutable('2024-01-01');
+    $rows = [];
+
     for ($iteration = 0; $iteration < 1000; $iteration++) {
-        Period::make('2020-01-01', '2020-12-31');
+        $start = $base->modify("+{$iteration} days");
+        $rows[] = [$start->format('Y-m-d'), $start->modify('+7 days')->format('Y-m-d')];
+    }
+
+    return $rows;
+}, function (array $rows) {
+    foreach ($rows as [$start, $end]) {
+        Period::make($start, $end);
     }
 });
 

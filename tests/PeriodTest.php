@@ -249,3 +249,19 @@ it('counts whole elapsed units across a skipped hour including both endpoints', 
     [Precision::MINUTE(), 120],
     [Precision::SECOND(), 7200],
 ]);
+
+it('parses date-only strings at UTC midnight and keeps the original error format', function () {
+    $timezone = date_default_timezone_get();
+    date_default_timezone_set('UTC');
+
+    try {
+        $period = Period::make('2024-02-29', '2024-03-01', boundaries: Boundaries::EXCLUDE_END());
+
+        expect($period->start()->format('Y-m-d H:i:s.u e'))->toBe('2024-02-29 00:00:00.000000 UTC');
+        expect($period->includedEnd())->toEqual($period->start());
+        expect(fn () => Period::make('2024-02-29', 'invalid'))
+            ->toThrow(InvalidDate::class, 'Could not construct a date from `invalid` with format `Y-m-d`');
+    } finally {
+        date_default_timezone_set($timezone);
+    }
+});
