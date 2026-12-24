@@ -91,6 +91,25 @@ bench('Period::make date strings x1000', 20, function () {
     }
 });
 
+foreach (['DAY', 'MINUTE'] as $unit) {
+    bench("Period::length {$unit} x500", 20, function () use ($unit) {
+        $base = new DateTimeImmutable('2024-01-01 09:00 UTC');
+        $periods = [];
+
+        for ($index = 0; $index < 500; $index++) {
+            $start = $base->modify("+{$index} days");
+            $end = $start->modify($unit === 'DAY' ? '+7 days' : '+8 hours');
+            $periods[] = Period::make($start, $end, Precision::$unit(), Boundaries::EXCLUDE_END());
+        }
+
+        return $periods;
+    }, function (array $periods) {
+        foreach ($periods as $period) {
+            $period->length();
+        }
+    });
+}
+
 bench('Period::length 12-month plans x500', 20, function () {
     $base = new DateTimeImmutable('2024-01-01 UTC');
     $plans = [];

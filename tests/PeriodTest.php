@@ -293,3 +293,19 @@ it('counts calendar steps like the iterator across leap years and month overflow
     [Precision::MONTH(), '2024-01-31', '2024-04-30'],
     [Precision::YEAR(), '2020-02-29', '2024-02-29'],
 ]);
+
+it('counts whole units of a half-open shift across midnight', function (Precision $precision, int $length) {
+    $period = Period::make(
+        new DateTimeImmutable('2024-02-29 22:00 UTC'),
+        new DateTimeImmutable('2024-03-01 06:00 UTC'),
+        $precision,
+        Boundaries::EXCLUDE_END(),
+    );
+
+    expect($period->length())->toBe($length);
+})->with([
+    [Precision::DAY(), 1],
+    [Precision::HOUR(), 8],
+    [Precision::MINUTE(), 480],
+    [Precision::SECOND(), 28800],
+]);

@@ -67,7 +67,9 @@ trait PeriodGetters
 
     public function length(): int
     {
-        if ($this->precision->equals(Precision::MONTH(), Precision::YEAR())) {
+        $unit = $this->precision->intervalName();
+
+        if ($unit === 'm' || $unit === 'y') {
             // Month and year steps from the first of a month cannot overflow in UTC.
             if (
                 static::class === Period::class
@@ -80,7 +82,7 @@ trait PeriodGetters
                     return 0;
                 }
 
-                return $this->precision->intervalName() === 'm'
+                return $unit === 'm'
                     ? $diff->y * 12 + $diff->m + 1
                     : $diff->y + 1;
             }
@@ -94,7 +96,7 @@ trait PeriodGetters
             }
         }
 
-        $secondsPerUnit = match ($this->precision->intervalName()) {
+        $secondsPerUnit = match ($unit) {
             'h' => 3600,
             'i' => 60,
             's' => 1,
