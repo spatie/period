@@ -93,6 +93,20 @@ it('can renew a period with excluded boundaries', function (Boundaries $boundari
     'exclude all' => [Boundaries::EXCLUDE_ALL(), '(2018-01-09,2018-01-18)'],
 ]);
 
+it('keeps the length when renewing a period of more than a month', function (string $start, string $end, Precision $precision, string $expected) {
+    $period = Period::make($start, $end, $precision);
+
+    $renewal = $period->renew();
+
+    expect($renewal->asString())->toBe($expected);
+    expect($renewal->length())->toBe($period->length());
+})->with([
+    'day' => ['2021-01-01', '2021-03-01', Precision::DAY(), '[2021-03-02,2021-04-30]'],
+    'hour' => ['2021-01-01 00:00:00', '2021-03-01 23:00:00', Precision::HOUR(), '[2021-03-02 00,2021-04-30 23]'],
+    'month' => ['2021-01-01', '2021-03-01', Precision::MONTH(), '[2021-04,2021-06]'],
+    'year' => ['2020-01-01', '2021-01-01', Precision::YEAR(), '[2022,2023]'],
+]);
+
 it('has a duration', function () {
     $a = Period::make('2018-01-01', '2018-01-15');
     $b = Period::make('2018-02-01', '2018-02-15');

@@ -265,7 +265,9 @@ trait PeriodOperations
 
     public function renew(): static
     {
-        $length = $this->precision->diff($this->includedStart, $this->includedEnd);
+        // Count in units of the precision: a number of months has no fixed length in days
+        $length = $this->precision->interval();
+        $length->{$this->precision->intervalName()} = $this->length() - 1;
 
         $start = $this->includedEnd->add($this->interval);
 
