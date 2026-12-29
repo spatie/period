@@ -35,7 +35,7 @@ class PeriodDuration
             return $this->compareTo($other) === 0;
         }
 
-        return $this->compareIntervals($here, $there) === 0;
+        return $this->compareIntervals($here, $there, $other) === 0;
     }
 
     public function isLargerThan(PeriodDuration $other): bool
@@ -50,14 +50,34 @@ class PeriodDuration
 
     public function compareTo(PeriodDuration $other): int
     {
-        return $this->compareIntervals($this->interval(), $other->interval());
+        return $this->compareIntervals($this->interval(), $other->interval(), $other);
     }
 
-    private function compareIntervals(DateInterval $here, DateInterval $there): int
+    private function compareIntervals(DateInterval $here, DateInterval $there, PeriodDuration $other): int
     {
+        // A month has 28 to 31 days, so adding months to today's date gives an answer that depends
+        // on today. Only periods with a month or year precision are counted in months.
+        if (! $this->countsInMonths() || ! $other->countsInMonths()) {
+            $here = $this->inDays($here);
+            $there = $this->inDays($there);
+        }
+
         $now = new DateTimeImmutable('@' . time());
 
         return $now->add($here)->getTimestamp() <=> $now->add($there)->getTimestamp();
+    }
+
+    private function countsInMonths(): bool
+    {
+        return Precision::DAY()->higherThan($this->period->precision());
+    }
+
+    private function inDays(DateInterval $interval): DateInterval
+    {
+        // PHP may report 24 hours next to the full number of days around a clock change.
+        $hours = $interval->h % 24;
+
+        return new DateInterval("P{$interval->days}DT{$hours}H{$interval->i}M{$interval->s}S");
     }
 
     private function interval(): DateInterval
