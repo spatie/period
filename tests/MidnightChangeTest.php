@@ -105,6 +105,37 @@ it('counts the days of a period around a midnight change', function (string $tim
     expect($period(-1, 1, Boundaries::EXCLUDE_ALL())->length())->toBe(1);
 })->with('days with a midnight change');
 
+it('iterates over every day of a period around a midnight change', function (string $timezone, string $day) {
+    $period = fn (int $from, int $to, ?Boundaries $boundaries = null) => midnightChangePeriod($timezone, $day, $from, $to, $boundaries);
+    $noon = new DateTimeImmutable("{$day} 12:00:00", new DateTimeZone($timezone));
+    $expected = fn (int $from, int $to) => array_map(
+        fn (int $offset) => $noon->modify("{$offset} day")->format('Y-m-d'),
+        range($from, $to),
+    );
+    $iterated = fn (Period $period) => array_map(
+        fn (DateTimeImmutable $date) => $date->format('Y-m-d'),
+        iterator_to_array($period, false),
+    );
+
+    expect($iterated($period(0, 0)))->toBe($expected(0, 0));
+    expect($iterated($period(0, 1)))->toBe($expected(0, 1));
+    expect($iterated($period(-1, 0)))->toBe($expected(-1, 0));
+    expect($iterated($period(-2, 3)))->toBe($expected(-2, 3));
+    expect($iterated($period(-2, 3, Boundaries::EXCLUDE_ALL())))->toBe($expected(-1, 2));
+})->with('days with a midnight change');
+
+it('iterates over every month of a period after a month without a first midnight', function () {
+    $timezone = new DateTimeZone('Asia/Amman');
+    $start = new DateTimeImmutable('2016-03-01', $timezone);
+    $end = new DateTimeImmutable('2016-06-01', $timezone);
+    $period = Period::make($start, $end, Precision::MONTH());
+
+    expect((new DateTimeImmutable('2016-04-01', $timezone))->format('H:i'))->toBe('01:00');
+    expect($period->length())->toBe(4);
+    expect(array_map(fn (DateTimeImmutable $date) => $date->format('Y-m'), iterator_to_array($period, false)))
+        ->toBe(['2016-03', '2016-04', '2016-05', '2016-06']);
+});
+
 it('compares the duration of periods around a midnight change', function (string $timezone, string $day) {
     $period = fn (int $from, int $to, ?Boundaries $boundaries = null) => midnightChangePeriod($timezone, $day, $from, $to, $boundaries);
 
