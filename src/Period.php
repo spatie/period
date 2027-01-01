@@ -80,12 +80,18 @@ class Period implements IteratorAggregate
 
     public function getIterator(): DatePeriod
     {
-        return new DatePeriod(
-            $this->includedStart(),
-            $this->interval,
-            // We need to add 1 second (the smallest unit available within this package) to ensure entries are counted correctly
-            $this->includedEnd()->add(new DateInterval('PT1S'))
-        );
+        // We need to add 1 second (the smallest unit available within this package) to ensure entries are counted correctly
+        $end = $this->includedEnd()->add(new DateInterval('PT1S'));
+
+        // After a day without a midnight, DatePeriod stays at 01:00. Iterate until the end of the last day to still reach it.
+        if (
+            ! $this->precision->higherThan(Precision::DAY())
+            && $this->includedStart() == $this->precision->roundDate($this->includedStart())
+        ) {
+            $end = $this->includedEnd()->setTime(23, 59, 59);
+        }
+
+        return new DatePeriod($this->includedStart(), $this->interval, $end);
     }
 
     protected function ensurePrecisionMatches(Period $other): void
